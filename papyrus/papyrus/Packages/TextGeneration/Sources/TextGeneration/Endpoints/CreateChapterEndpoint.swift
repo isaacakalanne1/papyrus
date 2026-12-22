@@ -40,39 +40,11 @@ struct CreateChapterEndpoint: Endpoint {
         currentChapterIndex + 1
     }
 
-    private var useLegacyPrompt: Bool {
-        story.chapterSummaries.isEmpty
-    }
-
-    private var plotPremise: String {
-        story.plotSummary.isEmpty ? story.plotOutline : story.plotSummary
-    }
-
     private var previousChaptersContent: String {
         story.chapters.reduce("") { $0 + "\n\n" + $1.content }
     }
 
     private var userMessageContent: String {
-        if useLegacyPrompt {
-            return legacyUserMessageContent
-        }
-        return progressiveDisclosureUserMessageContent
-    }
-
-    private var legacyUserMessageContent: String {
-        """
-        **Context Provided:**
-        - **Full Plot Outline:** \(story.plotOutline)
-        - **Full Chapter Breakdown:** \(story.chaptersBreakdown)
-        - **Narrative Perspective:** \(story.perspective.promptDescription)
-        - **Chapter Number to Write:** Chapter \(currentChapterNumber). Focus exclusively on this one chapter—do not write or summarize others.
-        - **Previous Written Chapters:** \(previousChaptersContent)
-
-        Write the full chapter text now, ensuring it's a standalone masterpiece that honors the story's vision and leaves readers eager for more.
-        """
-    }
-
-    private var progressiveDisclosureUserMessageContent: String {
         let currentSummary = story.chapterSummaries[currentChapterIndex]
 
         return """
