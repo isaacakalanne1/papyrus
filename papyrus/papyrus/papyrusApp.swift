@@ -18,6 +18,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         _: UIApplication,
         didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        #if DEBUG
+            if UITesting.isEnabled { return true }
+        #endif
         FirebaseApp.configure()
         return true
     }
@@ -32,6 +35,15 @@ struct papyrusApp: App {
     let subscriptionEnvironment: SubscriptionEnvironmentProtocol
 
     init() {
+        #if DEBUG
+            if UITesting.isEnabled {
+                environment = UITesting.makeReaderEnvironment()
+                settingsEnvironment = environment.settingsEnvironment
+                subscriptionEnvironment = environment.subscriptionEnvironment
+                return
+            }
+        #endif
+
         // Create settings environment
         settingsEnvironment = SettingsEnvironment()
 

@@ -52,6 +52,7 @@ struct FormFieldView: View {
                 .font(.custom(fontName, size: 16))
                 .foregroundColor(PapyrusColor.textPrimary.color(in: colorScheme))
                 .lineLimit(3, reservesSpace: true)
+                .accessibilityIdentifier("newStoryForm.\(equals)")
                 .padding(12)
                 .background {
                     ZStack {

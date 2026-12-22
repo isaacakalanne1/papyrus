@@ -134,6 +134,7 @@ struct StoryContentView: View {
                                     .padding(.horizontal, 32)
                                     .padding(.top, 40)
                                     .padding(.bottom, store.state.isLoading ? 0 : 40)
+                                    .accessibilityIdentifier("story.content")
                                     .id("content")
 
                                 if let failedAction = store.state.failedGenerationAction,

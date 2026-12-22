@@ -91,6 +91,8 @@ public struct SettingsView: View {
                 )
         }
         .buttonStyle(PlainButtonStyle())
+        .accessibilityIdentifier("settings.textSize.\(size.rawValue)")
+        .accessibilityAddTraits(size == selectedTextSize ? .isSelected : [])
     }
 
     private var fontSection: some View {

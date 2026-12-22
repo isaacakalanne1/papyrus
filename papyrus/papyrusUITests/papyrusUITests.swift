@@ -7,36 +7,148 @@
 
 import XCTest
 
+/// Runs the app with `-uiTesting`, which swaps in stubbed AI, subscription and storage
+/// so every launch starts from an empty, offline state.
 final class papyrusUITests: XCTestCase {
+    private let timeout: TimeInterval = 10
+    private var app: XCUIApplication!
+
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
     }
 
     override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+        app = nil
     }
 
-    @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
-        let app = XCUIApplication()
-        app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+    func testLaunchShowsHomeScreen() {
+        XCTAssertTrue(element("primaryButton.newStory").waitForExistence(timeout: timeout))
+        XCTAssertTrue(element("menuButton.settings").exists)
+        XCTAssertTrue(element("menuButton.menu").exists)
     }
 
-    @MainActor
-    func testLaunchPerformance() throws {
-        if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
-            // This measures how long it takes to launch your application.
-            measure(metrics: [XCTApplicationLaunchMetric()]) {
-                XCUIApplication().launch()
-            }
-        }
+    func testNewStorySheetOpensAndCloses() {
+        openNewStoryForm()
+        XCTAssertTrue(element("newStoryForm.mainCharacter").exists)
+        XCTAssertTrue(element("newStoryForm.settingDetails").exists)
+
+        element("menuButton.close").tap()
+
+        XCTAssertTrue(waitUntil(element("newStoryForm.title"), \.exists, is: false))
+        XCTAssertTrue(element("primaryButton.newStory").isHittable)
+    }
+
+    func testCreateStoryWithEmptyFieldsShowsHints() {
+        openNewStoryForm()
+
+        element("primaryButton.createStory").tap()
+
+        XCTAssertTrue(app.staticTexts["Please provide a main character for your story"].waitForExistence(timeout: timeout))
+        XCTAssertTrue(app.staticTexts["Add some details about the setting"].exists)
+        XCTAssertTrue(element("newStoryForm.title").exists)
+    }
+
+    func testCreatingStoryShowsGeneratedChapter() {
+        createStory()
+
+        XCTAssertTrue(storyContent(containing: "Stubbed chapter 1. Ada Lovelace set out into a clockwork city."))
+        XCTAssertEqual(element("chapterNavigation.indicator").label, "Chapter 1 of 5")
+    }
+
+    func testNextChapterCreatesAndShowsSecondChapter() {
+        createStory()
+
+        createAndOpenSecondChapter()
+
+        XCTAssertTrue(storyContent(containing: "Stubbed chapter 2."))
+        XCTAssertTrue(waitUntil(element("chapterNavigation.indicator"), \.label, is: "Chapter 2 of 5"))
+    }
+
+    func testSubscriptionSheetAppearsAfterFreeChapterLimit() {
+        createStory()
+        createAndOpenSecondChapter()
+
+        // Two chapters is the free limit, and the stubbed App Store is never subscribed.
+        tapNextChapter()
+
+        XCTAssertTrue(element("subscription.title").waitForExistence(timeout: timeout))
+    }
+
+    func testSettingsTextSizeCanBeChanged() {
+        XCTAssertTrue(element("menuButton.settings").waitForExistence(timeout: timeout))
+        element("menuButton.settings").tap()
+
+        let medium = element("settings.textSize.medium")
+        let large = element("settings.textSize.large")
+        XCTAssertTrue(waitUntil(large, \.isHittable, is: true))
+        XCTAssertTrue(medium.isSelected)
+        XCTAssertFalse(large.isSelected)
+
+        large.tap()
+
+        XCTAssertTrue(waitUntil(large, \.isSelected, is: true))
+        XCTAssertFalse(medium.isSelected)
+    }
+
+    // MARK: - Helpers
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any)[identifier].firstMatch
+    }
+
+    private func waitUntil<Value: Equatable>(
+        _ element: XCUIElement,
+        _ keyPath: KeyPath<XCUIElement, Value>,
+        is value: Value
+    ) -> Bool {
+        element.wait(for: keyPath, toEqual: value, timeout: timeout)
+    }
+
+    private func openNewStoryForm() {
+        let newStory = element("primaryButton.newStory")
+        XCTAssertTrue(newStory.waitForExistence(timeout: timeout))
+        newStory.tap()
+        XCTAssertTrue(element("newStoryForm.title").waitForExistence(timeout: timeout))
+    }
+
+    private func createStory() {
+        openNewStoryForm()
+
+        let mainCharacter = element("newStoryForm.mainCharacter")
+        mainCharacter.tap()
+        mainCharacter.typeText("Ada Lovelace")
+
+        let setting = element("newStoryForm.settingDetails")
+        setting.tap()
+        setting.typeText("a clockwork city")
+
+        let done = app.buttons["Done"]
+        if done.exists { done.tap() }
+
+        element("primaryButton.createStory").tap()
+
+        XCTAssertTrue(element("story.content").waitForExistence(timeout: timeout))
+    }
+
+    /// The first tap writes chapter 2 in the background; the second moves to it.
+    private func createAndOpenSecondChapter() {
+        tapNextChapter()
+        XCTAssertTrue(waitUntil(element("menuButton.next"), \.isEnabled, is: true))
+        tapNextChapter()
+    }
+
+    private func tapNextChapter() {
+        let nextChapter = element("primaryButton.nextChapter")
+        XCTAssertTrue(waitUntil(nextChapter, \.isHittable, is: true))
+        XCTAssertTrue(waitUntil(nextChapter, \.isEnabled, is: true))
+        nextChapter.tap()
+    }
+
+    private func storyContent(containing text: String) -> Bool {
+        let predicate = NSPredicate(format: "identifier == 'story.content' AND label CONTAINS %@", text)
+        return app.staticTexts.matching(predicate).firstMatch.waitForExistence(timeout: timeout)
     }
 }

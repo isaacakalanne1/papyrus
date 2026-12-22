@@ -52,6 +52,7 @@ public struct SubscriptionView: View {
             Text("Premium")
                 .font(.custom(fontName, size: 24))
                 .foregroundColor(PapyrusColor.textPrimary.color(in: colorScheme))
+                .accessibilityIdentifier("subscription.title")
 
             Divider()
                 .background(PapyrusColor.iconPrimary.color(in: colorScheme).opacity(0.5))

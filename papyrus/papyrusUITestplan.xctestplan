@@ -1,0 +1,24 @@
+{
+  "configurations" : [
+    {
+      "id" : "5B0E7C1A-3F2D-4E8B-9A61-2C7D4F8E1B30",
+      "name" : "Configuration 1",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:papyrus.xcodeproj",
+        "identifier" : "11F585F72E870F5F00084AEC",
+        "name" : "papyrusUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

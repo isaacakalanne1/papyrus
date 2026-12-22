@@ -25,6 +25,7 @@ struct NewStoryForm: View {
                 Text(store.state.isSequelMode ? "Create Sequel" : "New Story")
                     .font(.custom(store.state.settingsState.selectedFontName, size: 20))
                     .foregroundColor(PapyrusColor.textPrimary.color(in: colorScheme))
+                    .accessibilityIdentifier("newStoryForm.title")
 
                 Spacer()
 
