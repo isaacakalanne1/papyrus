@@ -128,6 +128,7 @@ struct PrimaryButton: View {
             )
         }
         .disabled(isLoading)
+        .accessibilityIdentifier(type.accessibilityIdentifier)
         .scaleEffect(isLoading ? 0.98 : 1.0)
         .animation(.easeInOut(duration: 0.15), value: isLoading)
     }

@@ -23,6 +23,17 @@ public enum MenuButtonType: Sendable {
         }
     }
 
+    public var accessibilityIdentifier: String {
+        switch self {
+        case .menu: return "menuButton.menu"
+        case .settings: return "menuButton.settings"
+        case .previous: return "menuButton.previous"
+        case .next: return "menuButton.next"
+        case .close: return "menuButton.close"
+        case .largeClose: return "menuButton.largeClose"
+        }
+    }
+
     public var size: CGFloat {
         switch self {
         case .menu, .settings: return 20

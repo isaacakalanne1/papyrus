@@ -34,5 +34,6 @@ public struct MenuButton: View {
                 .frame(width: type.frameSize, height: type.frameSize)
         }
         .disabled(!isEnabled)
+        .accessibilityIdentifier(type.accessibilityIdentifier)
     }
 }

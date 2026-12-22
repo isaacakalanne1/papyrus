@@ -24,6 +24,16 @@ enum PrimaryButtonType {
         }
     }
 
+    var accessibilityIdentifier: String {
+        switch self {
+        case .newStory: return "primaryButton.newStory"
+        case .nextChapter: return "primaryButton.nextChapter"
+        case .createSequel: return "primaryButton.createSequel"
+        case .createStory: return "primaryButton.createStory"
+        case .reuseDetails: return "primaryButton.reuseDetails"
+        }
+    }
+
     var icon: String {
         switch self {
         case .newStory: return "plus.circle.fill"

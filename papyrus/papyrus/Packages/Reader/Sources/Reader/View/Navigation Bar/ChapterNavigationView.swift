@@ -31,6 +31,7 @@ struct ChapterNavigationView: View {
                 .font(.custom(store.state.settingsState.selectedFontName, size: 12))
                 .foregroundColor(PapyrusColor.textSecondary.color(in: colorScheme))
                 .frame(maxWidth: 200)
+                .accessibilityIdentifier("chapterNavigation.indicator")
 
             // Next Chapter Button
             if store.state.isLoading && story.chapterIndex == story.chapters.count - 1 {
