@@ -11,6 +11,7 @@ import Settings
 import Testing
 import TextGeneration
 
+@MainActor
 class ReaderReducerTests {
     // MARK: - Story Creation Tests
 

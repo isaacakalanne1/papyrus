@@ -11,6 +11,7 @@ import StoreKit
 @testable import SubscriptionMocks
 import Testing
 
+@MainActor
 class SubscriptionReducerTests {
     // MARK: - Product Loading Tests
 

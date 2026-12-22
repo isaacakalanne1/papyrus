@@ -13,7 +13,7 @@ import Subscription
 import SubscriptionMocks
 import TextGeneration
 
-public class MockReaderEnvironment: ReaderEnvironmentProtocol {
+public class MockReaderEnvironment: ReaderEnvironmentProtocol, @unchecked Sendable {
     // MARK: - Spy Properties for Method Calls
 
     var createStoryThemeCalled = false

@@ -9,7 +9,7 @@ import Foundation
 @testable import Reader
 import TextGeneration
 
-public class MockReaderDataStore: ReaderDataStoreProtocol {
+public class MockReaderDataStore: ReaderDataStoreProtocol, @unchecked Sendable {
     // MARK: - Spy Properties for Method Calls
 
     public var saveStoryCalled = false
