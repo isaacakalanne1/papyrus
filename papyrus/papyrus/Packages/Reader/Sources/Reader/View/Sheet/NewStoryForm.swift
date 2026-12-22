@@ -150,10 +150,8 @@ struct NewStoryForm: View {
                     }
                 } else if store.state.isSequelMode {
                     store.dispatch(.createSequel)
-                } else if store.state.settingsState.storyMode == .interactive {
-                    store.dispatch(.createInteractiveStory)
                 } else {
-                    store.dispatch(.createStory)
+                    store.dispatch(.createStory(store.state.settingsState.storyMode))
                 }
             }
 

@@ -10,6 +10,7 @@ import Foundation
 @testable import ReaderMocks
 import Settings
 import SettingsMocks
+import SubscriptionMocks
 import Testing
 import TextGeneration
 
@@ -17,33 +18,17 @@ import TextGeneration
 class ReaderMiddlewareTests {
     // MARK: - Story Creation Tests
 
-    @Test
-    func createStory_canCreate_returnsBeginCreateStory() async {
-        let state = ReaderState(
-            story: Story(title: "Test Story"),
-            settingsState: SettingsState(isSubscribed: true)
-        )
-        let environment = MockReaderEnvironment()
+    @Test(arguments: [
+        (StoryMode.story, StoryCreationStep.theme),
+        (.interactive, .openingParagraph),
+    ])
+    func createStory_generatesFirstStep(mode: StoryMode, step: StoryCreationStep) async {
+        let story = Story(title: "Test Story", mode: mode)
+        let state = ReaderState(story: story)
 
-        let result = await readerMiddleware(state, .createStory, environment)
+        let result = await readerMiddleware(state, .createStory(mode), MockReaderEnvironment())
 
-        #expect(result == .beginCreateStory)
-    }
-
-    @Test
-    func createStory_cannotCreateChapter_stillReturnsBeginCreateStory() async {
-        let state = ReaderState(
-            story: Story(chapters: [
-                Chapter(content: ""),
-                Chapter(content: ""),
-            ]),
-            settingsState: SettingsState(isSubscribed: false)
-        )
-        let environment = MockReaderEnvironment()
-
-        let result = await readerMiddleware(state, .createStory, environment)
-
-        #expect(result == .beginCreateStory)
+        #expect(result == .generate(step, story))
     }
 
     @Test
@@ -75,239 +60,149 @@ class ReaderMiddlewareTests {
         #expect(result == .setShowSubscriptionSheet(true))
     }
 
-    // MARK: - Plot Outline Tests
+    // MARK: - Pipeline Tests
 
     @Test
-    func createPlotOutline_success_returnsOnCreatedPlotOutline() async {
-        let state = ReaderState()
+    func generate_success_returnsOnGenerated() async {
         let environment = MockReaderEnvironment()
         let inputStory = Story(title: "Input Story")
-        let outputStory = Story(plotOutline: "Test plot", title: "Output Story")
+        let outputStory = Story(title: "Output Story")
         environment.createPlotOutlineReturnValue = outputStory
 
-        let result = await readerMiddleware(state, .createPlotOutline(inputStory), environment)
+        let result = await readerMiddleware(ReaderState(), .generate(.plotOutline, inputStory), environment)
 
-        #expect(environment.createPlotOutlineCalled)
-        #expect(environment.createPlotOutlineCalledWith?.id == inputStory.id)
-        #expect(result == .onCreatedPlotOutline(outputStory))
+        #expect(environment.createPlotOutlineCalledWith == inputStory)
+        #expect(result == .onGenerated(.plotOutline, outputStory))
     }
 
     @Test
-    func createPlotOutline_failure_returnsFailedToCreateChapter() async {
-        let state = ReaderState()
+    func generate_failure_returnsFailedToCreateChapterWithSameAction() async {
         let environment = MockReaderEnvironment()
-        let inputStory = Story(title: "Input Story")
         environment.createPlotOutlineError = ReaderTestError("Plot outline failed")
+        let action = ReaderAction.generate(.plotOutline, Story())
 
-        let result = await readerMiddleware(state, .createPlotOutline(inputStory), environment)
+        let result = await readerMiddleware(ReaderState(), action, environment)
 
-        #expect(environment.createPlotOutlineCalled)
-        #expect(result == .failedToCreateChapter(.createPlotOutline(inputStory)))
+        #expect(result == .failedToCreateChapter(action))
+    }
+
+    @Test(arguments: [StoryCreationStep.openingParagraph, .nextParagraph])
+    func generate_paragraph_usesSentenceCountFromSettings(step: StoryCreationStep) async {
+        let environment = MockReaderEnvironment()
+        let state = ReaderState(settingsState: SettingsState(sentenceCount: 7))
+
+        _ = await readerMiddleware(state, .generate(step, Story()), environment)
+
+        #expect(environment.generateParagraphCalledWithSentenceCount == 7)
     }
 
     @Test
-    func onCreatedPlotOutline_returnsCondensePlotOutline() async {
-        let state = ReaderState()
+    func generate_chapterWithoutSummaries_generatesSummariesInstead() async {
         let environment = MockReaderEnvironment()
+        let story = Story(chapterSummaries: [], title: "Legacy Story")
+
+        let result = await readerMiddleware(ReaderState(), .generate(.chapter, story), environment)
+
+        #expect(!environment.createChapterCalled)
+        #expect(result == .generate(.chapterSummaries, story))
+    }
+
+    @Test
+    func onGenerated_withNextStep_generatesIt() async {
         let story = Story(title: "Test Story")
 
-        let result = await readerMiddleware(state, .onCreatedPlotOutline(story), environment)
+        let result = await readerMiddleware(ReaderState(), .onGenerated(.theme, story), MockReaderEnvironment())
 
-        #expect(result == .condensePlotOutline(story))
-    }
-
-    // MARK: - Condense Plot Outline Tests
-
-    @Test
-    func condensePlotOutline_success_returnsOnCondensedPlotOutline() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(title: "Input Story")
-        let outputStory = Story(plotOutline: "Full outline", title: "Output Story")
-        environment.condensePlotOutlineReturnValue = outputStory
-
-        let result = await readerMiddleware(state, .condensePlotOutline(inputStory), environment)
-
-        #expect(environment.condensePlotOutlineCalled)
-        #expect(environment.condensePlotOutlineCalledWith?.id == inputStory.id)
-        #expect(result == .onCondensedPlotOutline(outputStory))
+        #expect(result == .generate(.plotOutline, story))
     }
 
     @Test
-    func condensePlotOutline_failure_returnsFailedToCreateChapter() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(title: "Input Story")
-        environment.condensePlotOutlineError = ReaderTestError("Condense failed")
+    func onGenerated_chapterForCurrentStory_savesIt() async {
+        let story = Story(title: "Test Story", chapters: [Chapter(content: "")])
 
-        let result = await readerMiddleware(state, .condensePlotOutline(inputStory), environment)
+        let result = await readerMiddleware(ReaderState(story: story), .onGenerated(.chapter, story), MockReaderEnvironment())
 
-        #expect(environment.condensePlotOutlineCalled)
-        #expect(result == .failedToCreateChapter(.condensePlotOutline(inputStory)))
+        #expect(result == .saveStory(story))
     }
 
     @Test
-    func onCondensedPlotOutline_returnsCreateChapterBreakdown() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let story = Story(title: "Test Story")
+    func onGenerated_chapterForDifferentStory_returnsNil() async {
+        let state = ReaderState(story: Story(title: "Current Story"))
 
-        let result = await readerMiddleware(state, .onCondensedPlotOutline(story), environment)
+        let result = await readerMiddleware(state, .onGenerated(.chapter, Story(title: "Other Story")), MockReaderEnvironment())
 
-        #expect(result == .createChapterBreakdown(story))
-    }
-
-    // MARK: - Chapter Breakdown Tests
-
-    @Test
-    func createChapterBreakdown_success_returnsOnCreatedChapterBreakdown() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(title: "Input Story")
-        let outputStory = Story(chaptersBreakdown: "Test breakdown", title: "Output Story")
-        environment.createChapterBreakdownReturnValue = outputStory
-
-        let result = await readerMiddleware(state, .createChapterBreakdown(inputStory), environment)
-
-        #expect(environment.createChapterBreakdownCalled)
-        #expect(environment.createChapterBreakdownCalledWith?.id == inputStory.id)
-        #expect(result == .onCreatedChapterBreakdown(outputStory))
+        #expect(result == nil)
     }
 
     @Test
-    func createChapterBreakdown_failure_returnsFailedToCreateChapter() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(title: "Input Story")
-        environment.createChapterBreakdownError = ReaderTestError("Breakdown failed")
+    func onGenerated_paragraphForDifferentStory_savesIt() async {
+        let state = ReaderState(story: Story(title: "Current Story"))
+        let story = Story(title: "Other Story", mode: .interactive)
 
-        let result = await readerMiddleware(state, .createChapterBreakdown(inputStory), environment)
+        let result = await readerMiddleware(state, .onGenerated(.nextParagraph, story), MockReaderEnvironment())
 
-        #expect(environment.createChapterBreakdownCalled)
-        #expect(result == .failedToCreateChapter(.createChapterBreakdown(inputStory)))
+        #expect(result == .saveStory(story))
     }
 
     @Test
-    func onCreatedChapterBreakdown_returnsParseChapterSummaries() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let story = Story(maxNumberOfChapters: 5, title: "Test Story")
+    func retryGeneration_returnsFailedAction() async {
+        let action = ReaderAction.generate(.title, Story())
 
-        let result = await readerMiddleware(state, .onCreatedChapterBreakdown(story), environment)
+        let result = await readerMiddleware(ReaderState(), .retryGeneration(action), MockReaderEnvironment())
 
-        #expect(result == .parseChapterSummaries(story))
+        #expect(result == action)
+    }
+
+    // MARK: - Subscription Gate Tests
+
+    @Test(arguments: [true, false])
+    func freeLimitReached_checksSubscriptionBeforeGenerating(isSubscribed: Bool) async {
+        let subscriptionEnvironment = MockSubscriptionEnvironment()
+        subscriptionEnvironment.checkSubscriptionStatusReturnValue = isSubscribed
+        let environment = MockReaderEnvironment(subscriptionEnvironment: subscriptionEnvironment)
+        let story = Story(chapters: Array(repeating: Chapter(), count: 20))
+        let state = ReaderState(story: story, settingsState: SettingsState(isSubscribed: false))
+
+        let sequel = await readerMiddleware(state, .createSequel, environment)
+        let chapter = await readerMiddleware(state, .createChapter(story), environment)
+        let paragraph = await readerMiddleware(state, .submitInteractiveAction(story, nil), environment)
+
+        #expect(subscriptionEnvironment.checkSubscriptionStatusCallCount == 3)
+        if isSubscribed {
+            #expect(sequel == .beginCreateSequel)
+            #expect(chapter == .generate(.chapter, story))
+            guard case .generate(.nextParagraph, _) = paragraph else {
+                Issue.record("Expected a paragraph to be generated")
+                return
+            }
+        } else {
+            #expect([sequel, chapter, paragraph].allSatisfy { $0 == .setShowSubscriptionSheet(true) })
+        }
     }
 
     @Test
-    func onParsedChapterSummaries_withChapters_returnsBeginCreateChapter() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let story = Story(maxNumberOfChapters: 5, title: "Test Story")
+    func submitInteractiveAction_appendsPendingChapterWithAction() async {
+        let story = Story(chapters: [Chapter(content: "One")], mode: .interactive)
 
-        let result = await readerMiddleware(state, .onParsedChapterSummaries(story), environment)
+        let result = await readerMiddleware(
+            ReaderState(story: story),
+            .submitInteractiveAction(story, .next("Run")),
+            MockReaderEnvironment()
+        )
 
-        #expect(result == .beginCreateChapter(story))
-    }
-
-    @Test
-    func onParsedChapterSummaries_noChapters_returnsGetStoryDetails() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let story = Story(maxNumberOfChapters: 0, title: "Test Story")
-
-        let result = await readerMiddleware(state, .onParsedChapterSummaries(story), environment)
-
-        #expect(result == .getStoryDetails(story))
-    }
-
-    // MARK: - Story Details Tests
-
-    @Test
-    func getStoryDetails_success_returnsOnGetStoryDetails() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(title: "Input Story")
-        let outputStory = Story(setting: "Test details", title: "Output Story")
-        environment.getStoryDetailsReturnValue = outputStory
-
-        let result = await readerMiddleware(state, .getStoryDetails(inputStory), environment)
-
-        #expect(environment.getStoryDetailsCalled)
-        #expect(environment.getStoryDetailsCalledWith?.id == inputStory.id)
-        #expect(result == .onGetStoryDetails(outputStory))
-    }
-
-    @Test
-    func getStoryDetails_failure_returnsFailedToCreateChapter() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(title: "Input Story")
-        environment.getStoryDetailsError = ReaderTestError("Details failed")
-
-        let result = await readerMiddleware(state, .getStoryDetails(inputStory), environment)
-
-        #expect(environment.getStoryDetailsCalled)
-        #expect(result == .failedToCreateChapter(.getStoryDetails(inputStory)))
-    }
-
-    @Test
-    func onGetStoryDetails_returnsGetChapterTitle() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let story = Story(title: "Test Story")
-
-        let result = await readerMiddleware(state, .onGetStoryDetails(story), environment)
-
-        #expect(result == .getChapterTitle(story))
-    }
-
-    // MARK: - Chapter Title Tests
-
-    @Test
-    func getChapterTitle_success_returnsOnGetChapterTitle() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(title: "Input Story")
-        let outputStory = Story(title: "Output Story", chapters: [
-            Chapter(content: ""),
-        ])
-        environment.getChapterTitleReturnValue = outputStory
-
-        let result = await readerMiddleware(state, .getChapterTitle(inputStory), environment)
-
-        #expect(environment.getChapterTitleCalled)
-        #expect(environment.getChapterTitleCalledWith?.id == inputStory.id)
-        #expect(result == .onGetChapterTitle(outputStory))
-    }
-
-    @Test
-    func getChapterTitle_failure_returnsFailedToCreateChapter() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(title: "Input Story")
-        environment.getChapterTitleError = ReaderTestError("Title failed")
-
-        let result = await readerMiddleware(state, .getChapterTitle(inputStory), environment)
-
-        #expect(environment.getChapterTitleCalled)
-        #expect(result == .failedToCreateChapter(.getChapterTitle(inputStory)))
-    }
-
-    @Test
-    func onGetChapterTitle_returnsBeginCreateChapter() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let story = Story(title: "Test Story")
-
-        let result = await readerMiddleware(state, .onGetChapterTitle(story), environment)
-
-        #expect(result == .beginCreateChapter(story))
+        guard case let .generate(.nextParagraph, pendingStory) = result else {
+            Issue.record("Expected a paragraph to be generated")
+            return
+        }
+        #expect(pendingStory.chapters.count == 2)
+        #expect(pendingStory.chapters.last?.content == "")
+        #expect(pendingStory.chapters.last?.action == .next("Run"))
     }
 
     // MARK: - Create Chapter Tests
 
     @Test
-    func createChapter_canCreate_returnsBeginCreateChapter() async {
+    func createChapter_canCreate_generatesChapter() async {
         let state = ReaderState(
             story: Story(title: "Test Story"),
             settingsState: SettingsState(isSubscribed: true)
@@ -317,7 +212,7 @@ class ReaderMiddlewareTests {
 
         let result = await readerMiddleware(state, .createChapter(story), environment)
 
-        #expect(result == .beginCreateChapter(story))
+        #expect(result == .generate(.chapter, story))
     }
 
     @Test
@@ -393,28 +288,7 @@ class ReaderMiddlewareTests {
         #expect(result == .failedToLoadStories)
     }
 
-    // MARK: - Chapter Creation and Navigation Tests
-
-    @Test
-    func onCreatedChapter_matchingStory_returnsSaveStory() async {
-        let story = Story(title: "Test Story", chapters: [Chapter(content: "")])
-        let state = ReaderState(story: story)
-        let environment = MockReaderEnvironment()
-
-        let result = await readerMiddleware(state, .onCreatedChapter(story), environment)
-
-        #expect(result == .saveStory(story))
-    }
-
-    @Test
-    func onCreatedChapter_differentStory_returnsNil() async {
-        let state = ReaderState(story: Story(title: "Current Story"))
-        let environment = MockReaderEnvironment()
-
-        let result = await readerMiddleware(state, .onCreatedChapter(Story(title: "Other Story")), environment)
-
-        #expect(result == nil)
-    }
+    // MARK: - Chapter Navigation Tests
 
     @Test
     func updateChapterIndex_returnsSaveStory() async {
@@ -431,63 +305,12 @@ class ReaderMiddlewareTests {
 
     @Test
     func saveStory_success_returnsNil() async {
-        let state = ReaderState()
         let environment = MockReaderEnvironment()
         let story = Story(title: "Test Story")
 
-        let result = await readerMiddleware(state, .saveStory(story), environment)
+        let result = await readerMiddleware(ReaderState(), .saveStory(story), environment)
 
-        #expect(environment.saveStoryCalled)
-        #expect(environment.saveStoryCalledWith?.id == story.id)
-        #expect(!environment.loadStoryWithIdCalled) // No prequel IDs, so loadStory should not be called
-        #expect(environment.loadStoryWithIdCalledWith == nil)
-        #expect(result == nil)
-    }
-
-    @Test
-    func saveStory_withSinglePrequelId_loadsPrequelStory() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-
-        let prequelId = UUID()
-        let story = Story(
-            prequelIds: [prequelId], title: "Test Story"
-        )
-
-        environment.loadStoryWithIdReturnValue = nil
-
-        let result = await readerMiddleware(state, .saveStory(story), environment)
-
-        #expect(environment.saveStoryCalled)
-        #expect(environment.loadStoryWithIdCalled)
-        #expect(environment.loadStoryWithIdCalledWith == prequelId)
-        #expect(result == nil)
-    }
-
-    @Test
-    func saveStory_withPrequelIds_savesPrequelStories() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-
-        let prequelId1 = UUID()
-        let prequelId2 = UUID()
-        let story = Story(
-            prequelIds: [prequelId1, prequelId2], title: "Test Story"
-        )
-
-        let prequel1 = Story(id: prequelId1, sequelIds: [], title: "Prequel 1")
-        let prequel2 = Story(id: prequelId2, sequelIds: [story.id], title: "Prequel 2")
-
-        environment.loadStoryWithIdReturnValue = nil
-
-        let result = await readerMiddleware(state, .saveStory(story), environment)
-
-        #expect(environment.saveStoryCalled)
-        #expect(environment.saveStoryCallCount >= 1) // At least the main story
-        #expect(environment.loadStoryWithIdCalled)
-        // Note: loadStoryWithIdCalledWith will contain the last prequel ID called (prequelId2)
-        // since the middleware loops through prequelIds and the mock only tracks the last call
-        #expect(environment.loadStoryWithIdCalledWith == prequelId2)
+        #expect(environment.saveStoryWithRelationshipsCalledWith == story)
         #expect(result == nil)
     }
 
@@ -556,29 +379,6 @@ class ReaderMiddlewareTests {
         #expect(result == nil)
     }
 
-    // MARK: - Begin Create Story Tests
-
-    @Test
-    func beginCreateStory_withStory_returnsCreateStoryTheme() async {
-        let story = Story(title: "Test Story")
-        let state = ReaderState(story: story)
-        let environment = MockReaderEnvironment()
-
-        let result = await readerMiddleware(state, .beginCreateStory, environment)
-
-        #expect(result == .createStoryTheme(story))
-    }
-
-    @Test
-    func beginCreateStory_noStory_returnsFailedToCreateChapter() async {
-        let state = ReaderState(story: nil)
-        let environment = MockReaderEnvironment()
-
-        let result = await readerMiddleware(state, .beginCreateStory, environment)
-
-        #expect(result == .failedToCreateChapter(.beginCreateStory))
-    }
-
     // MARK: - Begin Create Sequel Tests
 
     @Test
@@ -600,7 +400,7 @@ class ReaderMiddlewareTests {
         #expect(environment.createSequelPlotOutlineCalled)
         #expect(environment.createSequelPlotOutlineCalledWith?.story.id == sequelStory.id)
         #expect(environment.createSequelPlotOutlineCalledWith?.previousStory.id == currentStory.id)
-        #expect(result == .onCreatedPlotOutline(outputStory))
+        #expect(result == .onGenerated(.plotOutline, outputStory))
     }
 
     @Test
@@ -661,57 +461,6 @@ class ReaderMiddlewareTests {
 
         #expect(environment.createSequelPlotOutlineCalled)
         #expect(result == .failedToCreateChapter(.beginCreateSequel))
-    }
-
-    // MARK: - Begin Create Chapter Tests
-
-    @Test
-    func beginCreateChapter_withChapterSummaries_success_returnsOnCreatedChapter() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(
-            chapterSummaries: [ChapterSummary(chapterNumber: 1, summary: "Summary")],
-            title: "Input Story"
-        )
-        let outputStory = Story(
-            title: "Output Story",
-            chapters: [Chapter(content: "Content")]
-        )
-        environment.createChapterReturnValue = outputStory
-
-        let result = await readerMiddleware(state, .beginCreateChapter(inputStory), environment)
-
-        #expect(environment.createChapterCalled)
-        #expect(environment.createChapterCalledWith?.id == inputStory.id)
-        #expect(result == .onCreatedChapter(outputStory))
-    }
-
-    @Test
-    func beginCreateChapter_withChapterSummaries_failure_returnsFailedToCreateChapter() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(
-            chapterSummaries: [ChapterSummary(chapterNumber: 1, summary: "Summary")],
-            title: "Input Story"
-        )
-        environment.createChapterError = ReaderTestError("Chapter creation failed")
-
-        let result = await readerMiddleware(state, .beginCreateChapter(inputStory), environment)
-
-        #expect(environment.createChapterCalled)
-        #expect(result == .failedToCreateChapter(.beginCreateChapter(inputStory)))
-    }
-
-    @Test
-    func beginCreateChapter_withEmptyChapterSummaries_returnsParseChapterSummaries() async {
-        let state = ReaderState()
-        let environment = MockReaderEnvironment()
-        let inputStory = Story(chapterSummaries: [], title: "Legacy Story")
-
-        let result = await readerMiddleware(state, .beginCreateChapter(inputStory), environment)
-
-        #expect(!environment.createChapterCalled)
-        #expect(result == .parseChapterSummaries(inputStory))
     }
 
     // MARK: - Selected Story for Details Tests
@@ -775,7 +524,7 @@ class ReaderMiddlewareTests {
         let environment = MockReaderEnvironment()
 
         let noOpActions: [ReaderAction] = [
-            .failedToCreateChapter(.beginCreateStory),
+            .failedToCreateChapter(.beginCreateSequel),
             .dismissGenerationError,
             .confirmDeleteStory(Story()),
             .cancelDeleteStory,

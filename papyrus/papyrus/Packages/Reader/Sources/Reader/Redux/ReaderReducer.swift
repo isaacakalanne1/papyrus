@@ -13,39 +13,72 @@ import TextGeneration
 let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
     var newState = state
     switch action {
-    // MARK: - Story Creation Pipeline Steps
+    // MARK: - Story Creation
 
-    case .beginCreateStory:
+    case let .createStory(mode):
         newState.isLoading = true
         newState.showStoryForm = false
         newState.isSequelMode = false
-        newState.loadingStep = .identifyingTheme
-        newState.story = .init(
-            mainCharacter: newState.mainCharacter,
-            setting: newState.setting,
-            perspective: newState.settingsState.perspective
-        )
-
-    case .beginCreateInteractiveStory:
-        newState.isLoading = true
-        newState.showStoryForm = false
-        newState.isSequelMode = false
-        newState.loadingStep = .writingChapter
+        newState.loadingStep = StoryCreationStep.first(for: mode).loadingStep
         newState.story = .init(
             mainCharacter: newState.mainCharacter,
             setting: newState.setting,
             perspective: newState.settingsState.perspective,
-            mode: .interactive
+            mode: mode
         )
 
-    case let .onGeneratedFirstParagraph(story):
-        newState.isLoading = false
-        newState.loadingStep = .idle
-        newState = updateStoryInState(newState, story: story)
+    case .beginCreateSequel:
+        newState.isLoading = true
+        newState.showStoryForm = false
+        newState.isSequelMode = true
+        newState.loadingStep = .identifyingTheme
+        if var sequel = newState.story {
+            sequel.prequelIds.append(sequel.id)
+            sequel.id = UUID()
+            sequel.mainCharacter = newState.mainCharacter
+            sequel.setting = newState.setting
+            sequel.chapters = []
+            sequel.chapterIndex = 0
+            sequel.perspective = newState.settingsState.perspective
+            newState.sequelStory = sequel
+        }
 
     case .submitInteractiveAction:
         newState.isLoading = true
         newState.undoneChapters = []
+
+    // MARK: - Story Creation Pipeline
+
+    case let .generate(step, story):
+        newState.isLoading = true
+        newState.loadingStep = step.loadingStep
+        newState = updateStoryInState(newState, story: story)
+
+    case let .onGenerated(step, story):
+        newState = updateStoryInState(newState, story: story)
+        newState.isLoading = step.next(for: story) != nil
+        if !newState.isLoading {
+            newState.loadingStep = .idle
+            newState.failedGenerationAction = nil
+        }
+        if step == .nextParagraph {
+            newState.interactiveInputText = ""
+        }
+
+    case let .failedToCreateChapter(retryAction):
+        newState.isLoading = false
+        newState.loadingStep = .idle
+        newState.failedGenerationAction = retryAction
+
+    case .dismissGenerationError:
+        newState.failedGenerationAction = nil
+
+    case .retryGeneration:
+        newState.failedGenerationAction = nil
+        newState.isLoading = true
+        newState.loadingStep = .preparing
+
+    // MARK: - Interactive Stories
 
     case .undoInteractiveChapter:
         guard let last = newState.story?.chapters.last,
@@ -69,133 +102,11 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
             newState.interactiveInputText = ""
         }
 
-    case let .beginGenerateParagraph(story):
-        newState.isLoading = true
-        newState.loadingStep = .writingChapter
-        newState = updateStoryInState(newState, story: story)
-
-    case let .onGeneratedParagraph(story):
-        newState.isLoading = false
-        newState.loadingStep = .idle
-        newState.interactiveInputText = ""
-        newState = updateStoryInState(newState, story: story)
-
     case let .setInteractiveMode(mode):
         newState.settingsState.storyMode = mode
 
     case let .setInteractiveInputText(text):
         newState.interactiveInputText = text
-
-    case .generateFirstParagraph:
-        break
-
-    case .beginCreateSequel:
-        newState.isLoading = true
-        newState.showStoryForm = false
-        newState.isSequelMode = true
-        newState.loadingStep = .identifyingTheme
-
-        newState.sequelStory = newState.story
-        newState.sequelStory?.id = UUID()
-        newState.sequelStory?.mainCharacter = newState.mainCharacter
-        newState.sequelStory?.setting = newState.setting
-        newState.sequelStory?.chapters = []
-        newState.sequelStory?.chapterIndex = 0
-        newState.sequelStory?.perspective = newState.settingsState.perspective
-        if let prequelId = newState.story?.id {
-            newState.sequelStory?.prequelIds.append(prequelId)
-        }
-
-    case let .createStoryTheme(story):
-        newState.isLoading = true
-        newState.loadingStep = .identifyingTheme
-        newState = updateStoryInState(newState, story: story)
-
-    case let .onCreatedThemeDescription(story):
-        newState.isLoading = true
-        newState = updateStoryInState(newState, story: story)
-
-    case let .createPlotOutline(story):
-        newState.isLoading = true
-        newState.loadingStep = .creatingPlotOutline
-        newState = updateStoryInState(newState, story: story)
-
-    case let .onCreatedPlotOutline(story):
-        newState.isLoading = true
-        newState = updateStoryInState(newState, story: story)
-
-    case let .condensePlotOutline(story):
-        newState.isLoading = true
-        newState.loadingStep = .condensingPlotOutline
-        newState = updateStoryInState(newState, story: story)
-
-    case let .onCondensedPlotOutline(story):
-        newState.isLoading = true
-        newState = updateStoryInState(newState, story: story)
-
-    case let .createChapterBreakdown(story):
-        newState.isLoading = true
-        newState.loadingStep = .creatingChapterBreakdown
-        newState = updateStoryInState(newState, story: story)
-
-    case let .onCreatedChapterBreakdown(story):
-        newState.isLoading = true
-        newState = updateStoryInState(newState, story: story)
-
-    case let .parseChapterSummaries(story):
-        newState.isLoading = true
-        newState.loadingStep = .parsingChapterSummaries
-        newState = updateStoryInState(newState, story: story)
-
-    case let .onParsedChapterSummaries(story):
-        newState.isLoading = true
-        newState = updateStoryInState(newState, story: story)
-
-    case let .getStoryDetails(story):
-        newState.isLoading = true
-        newState.loadingStep = .analyzingStructure
-        newState = updateStoryInState(newState, story: story)
-
-    case let .onGetStoryDetails(story):
-        newState.isLoading = true
-        newState = updateStoryInState(newState, story: story)
-
-    case .getChapterTitle:
-        newState.isLoading = true
-        newState.loadingStep = .preparingNarrative
-
-    case let .onGetChapterTitle(story):
-        newState = updateStoryInState(newState, story: story)
-        if story.mode == .interactive {
-            newState.isLoading = false
-            newState.loadingStep = .idle
-        } else {
-            newState.isLoading = true
-        }
-
-    case let .beginCreateChapter(story):
-        newState.isLoading = true
-        newState.loadingStep = .writingChapter
-        newState = updateStoryInState(newState, story: story)
-
-    case let .onCreatedChapter(story):
-        newState.isLoading = false
-        newState.loadingStep = .idle
-        newState.failedGenerationAction = nil
-        newState = updateStoryInState(newState, story: story)
-
-    case let .failedToCreateChapter(retryAction):
-        newState.isLoading = false
-        newState.loadingStep = .idle
-        newState.failedGenerationAction = retryAction
-
-    case .dismissGenerationError:
-        newState.failedGenerationAction = nil
-
-    case .retryGeneration:
-        newState.failedGenerationAction = nil
-        newState.isLoading = true
-        newState.loadingStep = .preparing
 
     // MARK: - Story Management
 
@@ -307,8 +218,6 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
 
     case .saveStory,
          .deleteStory,
-         .createStory,
-         .createInteractiveStory,
          .createSequel,
          .createChapter,
          .failedToDeleteStory,

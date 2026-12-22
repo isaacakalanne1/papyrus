@@ -250,6 +250,30 @@ class ReaderEnvironmentTests {
     }
 
     @Test
+    func saveStoryWithRelationships_linksStoryToItsPrequels() async throws {
+        let dataStore = MockReaderDataStore()
+        let environment = ReaderEnvironment(
+            dataStore: dataStore,
+            textGenerationEnvironment: MockTextGenerationEnvironment(),
+            settingsEnvironment: MockSettingsEnvironment(),
+            subscriptionEnvironment: MockSubscriptionEnvironment()
+        )
+        let unlinkedPrequel = Story(title: "Unlinked")
+        let missingPrequelId = UUID()
+        let storyId = UUID()
+        let linkedPrequel = Story(sequelIds: [storyId], title: "Linked")
+        let story = Story(id: storyId, prequelIds: [unlinkedPrequel.id, missingPrequelId, linkedPrequel.id])
+        dataStore.addStory(unlinkedPrequel)
+        dataStore.addStory(linkedPrequel)
+
+        try await environment.saveStoryWithRelationships(story)
+
+        #expect(dataStore.saveStoryCallHistory.map(\.id) == [story.id, unlinkedPrequel.id])
+        #expect(dataStore.stories[unlinkedPrequel.id]?.sequelIds == [story.id])
+        #expect(dataStore.stories[linkedPrequel.id] == linkedPrequel)
+    }
+
+    @Test
     func loadStory_callsDataStore() async throws {
         let mockTextGeneration = MockTextGenerationEnvironment()
         let mockSettings = MockSettingsEnvironment()

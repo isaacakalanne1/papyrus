@@ -47,6 +47,8 @@ public class MockReaderEnvironment: ReaderEnvironmentProtocol, @unchecked Sendab
     var generateParagraphCalledWith: Story?
     var generateParagraphCalledWithSentenceCount: Int?
 
+    var saveStoryWithRelationshipsCalledWith: Story?
+
     var saveStoryCalled = false
     var saveStoryCalledWith: Story?
     var saveStoryCallCount = 0
@@ -238,6 +240,7 @@ public class MockReaderEnvironment: ReaderEnvironmentProtocol, @unchecked Sendab
     }
 
     public func saveStoryWithRelationships(_ story: Story) async throws {
+        saveStoryWithRelationshipsCalledWith = story
         try await saveStory(story)
     }
 

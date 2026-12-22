@@ -10,47 +10,28 @@ import Settings
 import TextGeneration
 
 public indirect enum ReaderAction: Equatable, Sendable {
-    // MARK: - Story Creation Entry Points (subscription gate lives here)
+    // MARK: - Story Creation
 
-    case createStory
-    case createInteractiveStory
+    case createStory(StoryMode)
     case createSequel
+    case beginCreateSequel
     case createChapter(Story)
-
-    // MARK: - Story Creation Pipeline Steps
-
-    case beginCreateStory
-    case beginCreateInteractiveStory
-    case generateFirstParagraph(Story)
-    case onGeneratedFirstParagraph(Story)
     case submitInteractiveAction(Story, ChapterAction?)
-    case beginGenerateParagraph(Story)
-    case onGeneratedParagraph(Story)
+
+    // MARK: - Story Creation Pipeline (see StoryCreationStep)
+
+    case generate(StoryCreationStep, Story)
+    case onGenerated(StoryCreationStep, Story)
+    case failedToCreateChapter(ReaderAction)
+    case dismissGenerationError
+    case retryGeneration(ReaderAction)
+
+    // MARK: - Interactive Stories
+
     case setInteractiveMode(StoryMode)
     case setInteractiveInputText(String)
     case undoInteractiveChapter
     case redoInteractiveChapter
-
-    case beginCreateSequel
-    case createStoryTheme(Story)
-    case onCreatedThemeDescription(Story)
-    case createPlotOutline(Story)
-    case onCreatedPlotOutline(Story)
-    case condensePlotOutline(Story)
-    case onCondensedPlotOutline(Story)
-    case createChapterBreakdown(Story)
-    case onCreatedChapterBreakdown(Story)
-    case parseChapterSummaries(Story)
-    case onParsedChapterSummaries(Story)
-    case getStoryDetails(Story)
-    case onGetStoryDetails(Story)
-    case getChapterTitle(Story)
-    case onGetChapterTitle(Story)
-    case beginCreateChapter(Story)
-    case onCreatedChapter(Story)
-    case failedToCreateChapter(ReaderAction)
-    case dismissGenerationError
-    case retryGeneration(ReaderAction)
 
     // MARK: - Story Management
 
