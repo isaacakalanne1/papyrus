@@ -55,7 +55,7 @@ class CondensePlotOutlineEndpointTests {
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
         #expect(json != nil)
 
-        #expect(json?["model"] as? String == "x-ai/grok-4-fast")
+        #expect(json?["model"] as? String == "x-ai/grok-4.20")
 
         let messages = json?["messages"] as? [[String: Any]]
         #expect(messages?.count == 2)

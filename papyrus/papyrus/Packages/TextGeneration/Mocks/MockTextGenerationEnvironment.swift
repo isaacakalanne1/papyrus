@@ -8,7 +8,7 @@
 import Foundation
 import TextGeneration
 
-public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol {
+public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @unchecked Sendable {
     // MARK: - Spy Properties for Method Calls
 
     public var createStoryThemeCalled = false

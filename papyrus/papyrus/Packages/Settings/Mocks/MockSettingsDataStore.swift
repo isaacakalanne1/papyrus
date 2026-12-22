@@ -8,7 +8,7 @@
 import Foundation
 @testable import Settings
 
-public class MockSettingsDataStore: SettingsDataStoreProtocol {
+public class MockSettingsDataStore: SettingsDataStoreProtocol, @unchecked Sendable {
     // MARK: - Spy Properties for Method Calls
 
     public var saveSettingsCalled = false

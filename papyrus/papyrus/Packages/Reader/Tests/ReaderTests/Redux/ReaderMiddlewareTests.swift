@@ -31,7 +31,7 @@ class ReaderMiddlewareTests {
     }
 
     @Test
-    func createStory_cannotCreate_returnsSetShowSubscriptionSheet() async {
+    func createStory_cannotCreateChapter_stillReturnsBeginCreateStory() async {
         let state = ReaderState(
             story: Story(chapters: [
                 Chapter(content: ""),
@@ -43,7 +43,7 @@ class ReaderMiddlewareTests {
 
         let result = await readerMiddleware(state, .createStory, environment)
 
-        #expect(result == .setShowSubscriptionSheet(true))
+        #expect(result == .beginCreateStory)
     }
 
     @Test
@@ -396,21 +396,24 @@ class ReaderMiddlewareTests {
     // MARK: - Chapter Creation and Navigation Tests
 
     @Test
-    func onCreatedChapter_returnsUpdateChapterIndex() async {
-        let state = ReaderState()
+    func onCreatedChapter_matchingStory_returnsSaveStory() async {
+        let story = Story(title: "Test Story", chapters: [Chapter(content: "")])
+        let state = ReaderState(story: story)
         let environment = MockReaderEnvironment()
-        let story = Story(
-            title: "Test Story",
-            chapters: [
-                Chapter(content: ""),
-                Chapter(content: ""),
-                Chapter(content: ""),
-            ]
-        )
 
         let result = await readerMiddleware(state, .onCreatedChapter(story), environment)
 
-        #expect(result == .updateChapterIndex(story, 2)) // Index of last chapter
+        #expect(result == .saveStory(story))
+    }
+
+    @Test
+    func onCreatedChapter_differentStory_returnsNil() async {
+        let state = ReaderState(story: Story(title: "Current Story"))
+        let environment = MockReaderEnvironment()
+
+        let result = await readerMiddleware(state, .onCreatedChapter(Story(title: "Other Story")), environment)
+
+        #expect(result == nil)
     }
 
     @Test
@@ -556,14 +559,14 @@ class ReaderMiddlewareTests {
     // MARK: - Begin Create Story Tests
 
     @Test
-    func beginCreateStory_withStory_returnsCreatePlotOutline() async {
+    func beginCreateStory_withStory_returnsCreateStoryTheme() async {
         let story = Story(title: "Test Story")
         let state = ReaderState(story: story)
         let environment = MockReaderEnvironment()
 
         let result = await readerMiddleware(state, .beginCreateStory, environment)
 
-        #expect(result == .createPlotOutline(story))
+        #expect(result == .createStoryTheme(story))
     }
 
     @Test

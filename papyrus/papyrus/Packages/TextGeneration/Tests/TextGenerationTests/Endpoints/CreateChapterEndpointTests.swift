@@ -174,7 +174,7 @@ class CreateChapterEndpointTests {
 
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
         let messages = json?["messages"] as? [[String: Any]]
-        let userContent = messages?[1]?["content"] as? String
+        let userContent = messages?[1]["content"] as? String
         #expect(userContent?.contains("targeting approximately 2000 words") == true)
         #expect(userContent?.contains("Do not include any footer, author's note, or closing commentary") == true)
     }
@@ -244,104 +244,7 @@ class CreateChapterEndpointTests {
         let userContent = userMessage?["content"] as? String
 
         // currentChapterIndex = 1 (one written chapter), so we write Chapter 2
-        #expect(userContent?.contains("Current Chapter: Chapter 2 — Chapter 2 summary") == true)
-    }
-
-    @Test
-    func body_progressiveDisclosure_includesUpTo3UpcomingChapters() throws {
-        let chapterSummaries = [
-            ChapterSummary(chapterNumber: 1, summary: "Ch1 summary"),
-            ChapterSummary(chapterNumber: 2, summary: "Ch2 summary"),
-            ChapterSummary(chapterNumber: 3, summary: "Ch3 summary"),
-            ChapterSummary(chapterNumber: 4, summary: "Ch4 summary"),
-            ChapterSummary(chapterNumber: 5, summary: "Ch5 summary"),
-        ]
-        // No written chapters → writing Chapter 1, horizon = Ch2, Ch3, Ch4
-        let story = Story(chapterSummaries: chapterSummaries)
-        let endpoint = CreateChapterEndpoint(story: story)
-
-        let bodyData = endpoint.body
-        #expect(bodyData != nil)
-
-        let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
-        let messages = json?["messages"] as? [[String: Any]]
-        let userMessage = messages?[1]
-        let userContent = userMessage?["content"] as? String
-
-        #expect(userContent?.contains("Upcoming Horizon") == true)
-        #expect(userContent?.contains("Chapter 2: Ch2 summary") == true)
-        #expect(userContent?.contains("Chapter 3: Ch3 summary") == true)
-        #expect(userContent?.contains("Chapter 4: Ch4 summary") == true)
-        // Chapter 5 is beyond the 3-chapter window
-        #expect(userContent?.contains("Chapter 5: Ch5 summary") == false)
-    }
-
-    @Test
-    func body_progressiveDisclosure_horizonShowsFewerThan3WhenNearEnd() throws {
-        let chapterSummaries = [
-            ChapterSummary(chapterNumber: 1, summary: "Ch1 summary"),
-            ChapterSummary(chapterNumber: 2, summary: "Ch2 summary"),
-            ChapterSummary(chapterNumber: 3, summary: "Ch3 summary"),
-        ]
-        // No written chapters → writing Chapter 1, horizon = Ch2, Ch3 only (2 upcoming)
-        let story = Story(chapterSummaries: chapterSummaries)
-        let endpoint = CreateChapterEndpoint(story: story)
-
-        let bodyData = endpoint.body
-        #expect(bodyData != nil)
-
-        let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
-        let messages = json?["messages"] as? [[String: Any]]
-        let userMessage = messages?[1]
-        let userContent = userMessage?["content"] as? String
-
-        #expect(userContent?.contains("Upcoming Horizon") == true)
-        #expect(userContent?.contains("Chapter 2: Ch2 summary") == true)
-        #expect(userContent?.contains("Chapter 3: Ch3 summary") == true)
-    }
-
-    @Test
-    func body_progressiveDisclosure_horizonOmittedWhenNoUpcomingChapters() throws {
-        let chapterSummaries = [
-            ChapterSummary(chapterNumber: 1, summary: "The finale"),
-        ]
-        // No written chapters → writing Chapter 1 (the only chapter), no upcoming chapters
-        let story = Story(chapterSummaries: chapterSummaries)
-        let endpoint = CreateChapterEndpoint(story: story)
-
-        let bodyData = endpoint.body
-        #expect(bodyData != nil)
-
-        let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
-        let messages = json?["messages"] as? [[String: Any]]
-        let userMessage = messages?[1]
-        let userContent = userMessage?["content"] as? String
-
-        #expect(userContent?.contains("Upcoming Horizon") == false)
-        #expect(userContent?.contains("DO NOT write the events of the Upcoming Horizon") == false)
-    }
-
-    @Test
-    func body_progressiveDisclosure_instructionsMentionUpcomingHorizonWhenPresent() throws {
-        let chapterSummaries = [
-            ChapterSummary(chapterNumber: 1, summary: "Ch1 summary"),
-            ChapterSummary(chapterNumber: 2, summary: "Ch2 summary"),
-        ]
-        let story = Story(chapterSummaries: chapterSummaries)
-        let endpoint = CreateChapterEndpoint(story: story)
-
-        let bodyData = endpoint.body
-        #expect(bodyData != nil)
-
-        let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
-        let messages = json?["messages"] as? [[String: Any]]
-        let userMessage = messages?[1]
-        let userContent = userMessage?["content"] as? String
-
-        #expect(userContent?.contains("DO NOT write the events of the Upcoming Horizon") == true)
-        #expect(userContent?.contains("foreshadow future events") == true)
-        #expect(userContent?.contains("build appropriate tension") == true)
-        #expect(userContent?.contains("align character motivations") == true)
+        #expect(userContent?.contains("Chapter 2 Summary: Chapter 2 summary") == true)
     }
 
     @Test
@@ -373,7 +276,7 @@ class CreateChapterEndpointTests {
     }
 
     @Test
-    func body_progressiveDisclosure_slidingWindowAdvancesWithWrittenChapters() throws {
+    func body_progressiveDisclosure_onlyIncludesCurrentChapterSummary() throws {
         let chapter1 = Chapter(content: "Chapter one written")
         let chapter2 = Chapter(content: "Chapter two written")
         let chapterSummaries = [
@@ -384,7 +287,7 @@ class CreateChapterEndpointTests {
             ChapterSummary(chapterNumber: 5, summary: "Ch5 summary"),
             ChapterSummary(chapterNumber: 6, summary: "Ch6 summary"),
         ]
-        // 2 written chapters → writing Chapter 3, horizon = Ch4, Ch5, Ch6
+        // 2 written chapters → writing Chapter 3; no other chapter's summary is included
         let story = Story(chapterSummaries: chapterSummaries, chapters: [chapter1, chapter2])
         let endpoint = CreateChapterEndpoint(story: story)
 
@@ -396,12 +299,10 @@ class CreateChapterEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        #expect(userContent?.contains("Current Chapter: Chapter 3 — Ch3 summary") == true)
-        #expect(userContent?.contains("Chapter 4: Ch4 summary") == true)
-        #expect(userContent?.contains("Chapter 5: Ch5 summary") == true)
-        #expect(userContent?.contains("Chapter 6: Ch6 summary") == true)
-        // Earlier chapters must not appear in the horizon
-        #expect(userContent?.contains("Chapter 1: Ch1 summary") == false)
-        #expect(userContent?.contains("Chapter 2: Ch2 summary") == false)
+        #expect(userContent?.contains("You are writing Chapter 3.") == true)
+        #expect(userContent?.contains("Chapter 3 Summary: Ch3 summary") == true)
+        for otherSummary in ["Ch1 summary", "Ch2 summary", "Ch4 summary", "Ch5 summary", "Ch6 summary"] {
+            #expect(userContent?.contains(otherSummary) == false)
+        }
     }
 }
