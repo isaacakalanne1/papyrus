@@ -56,7 +56,7 @@ class GetChapterTitleEndpointTests {
         #expect(json != nil)
 
         // Verify basic structure
-        #expect(json?["model"] as? String == "x-ai/grok-4-fast")
+        #expect(json?["model"] as? String == "x-ai/grok-4.20")
 
         let messages = json?["messages"] as? [[String: Any]]
         #expect(messages?.count == 2)
@@ -93,8 +93,8 @@ class GetChapterTitleEndpointTests {
     }
 
     @Test
-    func body_handlesEmptyPlotOutline() throws {
-        let story = Story(plotOutline: "")
+    func body_emptyPlotOutline_usesCharacterAndSettingDetails() throws {
+        let story = Story(mainCharacter: "Ada", setting: "Victorian London", plotOutline: "")
         let endpoint = GetChapterTitleEndpoint(story: story)
 
         let bodyData = endpoint.body
@@ -107,7 +107,9 @@ class GetChapterTitleEndpointTests {
 
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
-        #expect(userContent?.contains("**Plot Outline:**") == true)
+        #expect(userContent?.contains("**Plot Outline:**") == false)
+        #expect(userContent?.contains("**Main Character:** Ada") == true)
+        #expect(userContent?.contains("**Setting:** Victorian London") == true)
     }
 
     @Test

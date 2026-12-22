@@ -9,7 +9,7 @@ import Foundation
 import StoreKit
 @testable import Subscription
 
-public class MockSubscriptionRepository: SubscriptionRepositoryProtocol {
+public class MockSubscriptionRepository: SubscriptionRepositoryProtocol, @unchecked Sendable {
     // MARK: - Spy Properties for Method Calls
 
     public var fetchSubscriptionProductCalled = false

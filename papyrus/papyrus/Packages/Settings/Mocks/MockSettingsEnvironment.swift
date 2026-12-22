@@ -9,7 +9,7 @@ import Combine
 import Foundation
 @testable import Settings
 
-public class MockSettingsEnvironment: SettingsEnvironmentProtocol {
+public class MockSettingsEnvironment: SettingsEnvironmentProtocol, @unchecked Sendable {
     // MARK: - Spy Properties for Method Calls
 
     public var loadSettingsCalled = false

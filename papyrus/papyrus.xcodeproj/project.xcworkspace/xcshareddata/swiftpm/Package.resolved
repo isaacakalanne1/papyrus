@@ -1,5 +1,5 @@
 {
-  "originHash" : "6bdb0ff8735e997aa01263a3413c215c9ea159cf6e52e533382b4fd84778e59e",
+  "originHash" : "4f6744d3eafca2c3183f1af5642105d9af8c5b747f43d790acd2566c0de58dc9",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/isaacakalanne1/reduxkit.git",
       "state" : {
-        "revision" : "a8eace7b3ffaba4653aa009c34a5948ea0c260fd",
-        "version" : "1.0.1"
+        "revision" : "a4643fef7f74871276ebf81bb89f04f015572f05",
+        "version" : "1.0.4"
       }
     },
     {

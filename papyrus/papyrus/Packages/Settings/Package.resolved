@@ -1,5 +1,5 @@
 {
-  "originHash" : "31ae465bd9bd8ad1a5142cb5fb7e609e3cc51d81714789f25c9b2e20bec1e32f",
+  "originHash" : "695c54d4c756dee078612a8b91a1d4891e8fb2b40a5958cd565e3f8383f549ed",
   "pins" : [
     {
       "identity" : "combine-schedulers",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/isaacakalanne1/reduxkit.git",
       "state" : {
-        "revision" : "a8eace7b3ffaba4653aa009c34a5948ea0c260fd",
-        "version" : "1.0.1"
+        "branch" : "fix/sendable-conformance-v2",
+        "revision" : "a4643fef7f74871276ebf81bb89f04f015572f05"
       }
     },
     {
