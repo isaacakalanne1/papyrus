@@ -9,7 +9,6 @@ public enum SettingsAction: Equatable, Sendable {
     case selectBackgroundImage(UUID?)
     case deleteBackgroundImage(UUID)
     case setBackgroundImageUsage(Set<BackgroundImageContext>)
-    case setSentenceCount(Int)
     case loadSettings
     case onLoadedSettings(SettingsState)
     case saveSettings

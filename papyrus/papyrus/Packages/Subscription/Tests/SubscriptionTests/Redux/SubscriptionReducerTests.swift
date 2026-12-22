@@ -61,24 +61,6 @@ class SubscriptionReducerTests {
     }
 
     @Test
-    func purchaseSucceeded() {
-        let initialState = SubscriptionState.arrange(
-            isSubscribed: false,
-            isLoading: true,
-            error: "Purchase error"
-        )
-
-        let newState = subscriptionReducer(initialState, .purchaseSucceeded)
-
-        var expectedState = initialState
-        expectedState.isLoading = false
-        expectedState.isSubscribed = true
-        expectedState.error = nil
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
     func purchaseFailed() {
         let errorMessage = "Purchase failed"
         let initialState = SubscriptionState.arrange(isLoading: true)
@@ -102,19 +84,6 @@ class SubscriptionReducerTests {
 
         var expectedState = initialState
         expectedState.isLoading = true
-        expectedState.error = nil
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func restoreSucceeded() {
-        let initialState = SubscriptionState.arrange(isLoading: true, error: "Restore error")
-
-        let newState = subscriptionReducer(initialState, .restoreSucceeded)
-
-        var expectedState = initialState
-        expectedState.isLoading = false
         expectedState.error = nil
 
         #expect(newState == expectedState)

@@ -123,9 +123,7 @@ class SubscriptionMiddlewareTests {
 
         let noOpActions: [SubscriptionAction] = [
             .productLoadFailed("Error"),
-            .purchaseSucceeded,
             .purchaseFailed("Error"),
-            .restoreSucceeded,
             .restoreFailed("Error"),
             .subscriptionStatusUpdated(isSubscribed: true, status: nil),
             .clearError,

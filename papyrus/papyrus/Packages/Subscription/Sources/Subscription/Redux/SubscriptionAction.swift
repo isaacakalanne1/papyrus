@@ -13,10 +13,8 @@ public enum SubscriptionAction: Equatable, Sendable {
     case productLoaded(Product)
     case productLoadFailed(String)
     case purchaseSubscription
-    case purchaseSucceeded
     case purchaseFailed(String)
     case restorePurchases
-    case restoreSucceeded
     case restoreFailed(String)
     case checkSubscriptionStatus
     case subscriptionStatusUpdated(isSubscribed: Bool, status: Product.SubscriptionInfo.Status?)

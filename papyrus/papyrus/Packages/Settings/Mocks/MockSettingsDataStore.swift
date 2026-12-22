@@ -65,26 +65,4 @@ public class MockSettingsDataStore: SettingsDataStoreProtocol, @unchecked Sendab
 
         return loadSettingsReturnValue
     }
-
-    // MARK: - Helper Methods
-
-    public func reset() {
-        saveSettingsCalled = false
-        saveSettingsCalledWith = nil
-        saveSettingsCallCount = 0
-        saveSettingsCallHistory.removeAll()
-
-        loadSettingsCalled = false
-        loadSettingsCallCount = 0
-
-        saveSettingsError = nil
-        loadSettingsReturnValue = SettingsState()
-        loadSettingsError = nil
-
-        storedSettings = nil
-    }
-
-    public func setStoredSettings(_ settings: SettingsState) {
-        storedSettings = settings
-    }
 }

@@ -7,7 +7,6 @@ public struct SettingsView: View {
     @Environment(\.papyrusColorScheme) private var colorScheme
     @State private var isFontPickerPresented = false
     @State private var isColorSchemePickerPresented = false
-    @State private var isContextPickerPresented = false
 
     var selectedTextSize: TextSize {
         store.state.selectedTextSize

@@ -65,24 +65,6 @@ public class MockSettingsEnvironment: SettingsEnvironmentProtocol, @unchecked Se
 
         settingsSubject.send(settings)
     }
-
-    // MARK: - Helper Methods
-
-    public func reset() {
-        loadSettingsCalled = false
-        loadSettingsCallCount = 0
-
-        saveSettingsCalled = false
-        saveSettingsCalledWith = nil
-        saveSettingsCallCount = 0
-        saveSettingsCallHistory.removeAll()
-
-        loadSettingsReturnValue = SettingsState()
-        loadSettingsError = nil
-        saveSettingsError = nil
-
-        settingsSubject.send(nil)
-    }
 }
 
 // MARK: - Test Error

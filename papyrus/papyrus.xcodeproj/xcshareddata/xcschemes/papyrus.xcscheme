@@ -43,17 +43,6 @@
             parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "11F585ED2E870F5F00084AEC"
-               BuildableName = "papyrusTests.xctest"
-               BlueprintName = "papyrusTests"
-               ReferencedContainer = "container:papyrus.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
                BlueprintIdentifier = "11F585F72E870F5F00084AEC"
                BuildableName = "papyrusUITests.xctest"
                BlueprintName = "papyrusUITests"

@@ -175,18 +175,6 @@ class SubscriptionEnvironmentTests {
         #expect(mockSettingsEnvironment.saveSettingsCalled)
     }
 
-    // MARK: - startTransactionListener Tests
-
-    @Test
-    func startTransactionListener() async throws {
-        // When
-        await subscriptionEnvironment.startTransactionListener()
-
-        // Then
-        #expect(mockRepository.startTransactionListenerCalled)
-        #expect(mockRepository.startTransactionListenerCallCount == 1)
-    }
-
     // MARK: - Integration Tests
 
     @Test

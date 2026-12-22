@@ -12,10 +12,6 @@ public protocol SettingsDataStoreProtocol: Sendable {
     func loadSettings() async throws -> SettingsState
 }
 
-enum SettingsDataStoreError: Error {
-    case failedToFindFile
-}
-
 public class SettingsDataStore: SettingsDataStoreProtocol, @unchecked Sendable {
     private let fileManager = FileManager.default
     private let documentsDirectory: URL

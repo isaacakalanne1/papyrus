@@ -27,9 +27,6 @@ public class MockSubscriptionEnvironment: SubscriptionEnvironmentProtocol, @unch
     public var loadSubscriptionOnInitCalled = false
     public var loadSubscriptionOnInitCallCount = 0
 
-    public var startTransactionListenerCalled = false
-    public var startTransactionListenerCallCount = 0
-
     // MARK: - Return Values and Error Configuration
 
     public var fetchSubscriptionProductReturnValue: Product?
@@ -95,40 +92,6 @@ public class MockSubscriptionEnvironment: SubscriptionEnvironmentProtocol, @unch
     public func loadSubscriptionOnInit() async {
         loadSubscriptionOnInitCalled = true
         loadSubscriptionOnInitCallCount += 1
-    }
-
-    public func startTransactionListener() async {
-        startTransactionListenerCalled = true
-        startTransactionListenerCallCount += 1
-    }
-
-    // MARK: - Helper Methods
-
-    public func reset() {
-        fetchSubscriptionProductCalled = false
-        fetchSubscriptionProductCallCount = 0
-
-        purchaseSubscriptionCalled = false
-        purchaseSubscriptionCallCount = 0
-
-        restorePurchasesCalled = false
-        restorePurchasesCallCount = 0
-
-        checkSubscriptionStatusCalled = false
-        checkSubscriptionStatusCallCount = 0
-
-        loadSubscriptionOnInitCalled = false
-        loadSubscriptionOnInitCallCount = 0
-
-        startTransactionListenerCalled = false
-        startTransactionListenerCallCount = 0
-
-        fetchSubscriptionProductReturnValue = nil
-        fetchSubscriptionProductError = nil
-        purchaseSubscriptionError = nil
-        restorePurchasesError = nil
-        checkSubscriptionStatusReturnValue = false
-        checkSubscriptionStatusError = nil
     }
 }
 

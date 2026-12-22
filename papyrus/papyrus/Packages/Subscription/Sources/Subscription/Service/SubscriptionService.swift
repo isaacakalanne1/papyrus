@@ -20,7 +20,6 @@ public protocol SubscriptionServiceProtocol: Sendable {
     func purchase(product: Product) async throws -> Transaction
     func restorePurchases() async throws -> [Transaction]
     func checkSubscriptionStatus() async -> Bool
-    func currentSubscription() async -> Product.SubscriptionInfo.Status?
     func startTransactionListener() async
 }
 
@@ -106,28 +105,6 @@ public class SubscriptionService: SubscriptionServiceProtocol, @unchecked Sendab
             }
         }
         return false
-    }
-
-    public func currentSubscription() async -> Product.SubscriptionInfo.Status? {
-        do {
-            let products = try await fetchProducts()
-            guard let product = products.first else { return nil }
-
-            let statuses = try await product.subscription?.status ?? []
-
-            for status in statuses {
-                switch status.state {
-                case .subscribed, .inBillingRetryPeriod:
-                    return status
-                default:
-                    continue
-                }
-            }
-        } catch {
-            return nil
-        }
-
-        return nil
     }
 
     private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {

@@ -241,38 +241,6 @@ class SubscriptionRepositoryTests {
         #expect(mockService.checkSubscriptionStatusCallCount == 1)
     }
 
-    // MARK: - getCurrentSubscriptionStatus Tests
-
-    @Test
-    func getCurrentSubscriptionStatus_withStatus() async throws {
-        // Given
-        // Note: In real tests, you would create a mock Product.SubscriptionInfo.Status
-        let mockStatus: Product.SubscriptionInfo.Status? = nil
-        mockService.currentSubscriptionReturnValue = mockStatus
-
-        // When
-        let result = await repository.getCurrentSubscriptionStatus()
-
-        // Then
-        #expect(result == mockStatus)
-        #expect(mockService.currentSubscriptionCalled)
-        #expect(mockService.currentSubscriptionCallCount == 1)
-    }
-
-    @Test
-    func getCurrentSubscriptionStatus_nil() async throws {
-        // Given
-        mockService.currentSubscriptionReturnValue = nil
-
-        // When
-        let result = await repository.getCurrentSubscriptionStatus()
-
-        // Then
-        #expect(result == nil)
-        #expect(mockService.currentSubscriptionCalled)
-        #expect(mockService.currentSubscriptionCallCount == 1)
-    }
-
     // MARK: - startTransactionListener Tests
 
     @Test

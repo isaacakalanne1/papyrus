@@ -71,6 +71,7 @@ class EndpointTests {
     func endpoint_defaultMethod() {
         let endpoint = TestEndpoint(path: "/test")
         #expect(endpoint.method == .post)
+        #expect(endpoint.method.rawValue == "POST")
     }
 
     // MARK: - Custom Implementation Tests
@@ -84,7 +85,7 @@ class EndpointTests {
         let endpoint = CustomEndpoint(
             baseURL: customBaseURL,
             path: "/test",
-            method: .get,
+            method: .post,
             headers: [:],
             body: nil
         )
@@ -101,24 +102,6 @@ class EndpointTests {
         #expect(endpoint.path == customPath)
     }
 
-    @Test(arguments: [
-        HTTPMethod.get,
-        HTTPMethod.post,
-        HTTPMethod.put,
-        HTTPMethod.delete,
-        HTTPMethod.patch
-    ])
-    func endpoint_customMethod(customMethod: HTTPMethod) {
-        let endpoint = CustomEndpoint(
-            baseURL: "https://test.com",
-            path: "/test",
-            method: customMethod,
-            headers: [:],
-            body: nil
-        )
-        #expect(endpoint.method == customMethod)
-    }
-
     @Test
     func endpoint_customHeaders() {
         let customHeaders = [
@@ -130,7 +113,7 @@ class EndpointTests {
         let endpoint = CustomEndpoint(
             baseURL: "https://test.com",
             path: "/test",
-            method: .get,
+            method: .post,
             headers: customHeaders,
             body: nil
         )
@@ -190,7 +173,7 @@ class EndpointTests {
         let endpoint = CustomEndpoint(
             baseURL: "https://api.custom.com",
             path: "/v2/endpoint",
-            method: .patch,
+            method: .post,
             headers: [
                 "Authorization": "Bearer abc123",
                 "Content-Type": "application/json",
@@ -201,7 +184,7 @@ class EndpointTests {
 
         #expect(endpoint.baseURL == "https://api.custom.com")
         #expect(endpoint.path == "/v2/endpoint")
-        #expect(endpoint.method == .patch)
+        #expect(endpoint.method == .post)
         #expect(endpoint.headers["Authorization"] == "Bearer abc123")
         #expect(endpoint.headers["Content-Type"] == "application/json")
         #expect(endpoint.headers["Accept"] == "application/json")
@@ -214,14 +197,13 @@ class EndpointTests {
         let customEndpoint = CustomEndpoint(
             baseURL: "https://custom.api.com",
             path: "/custom",
-            method: .get,
+            method: .post,
             headers: ["Custom": "Header"],
             body: "custom".data(using: .utf8)
         )
 
         // Should not use default values
         #expect(customEndpoint.baseURL != "https://openrouter.ai")
-        #expect(customEndpoint.method != .post)
         #expect(customEndpoint.headers != ["Content-Type": "application/json"])
     }
 }

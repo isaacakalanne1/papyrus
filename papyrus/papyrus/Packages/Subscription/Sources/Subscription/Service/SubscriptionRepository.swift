@@ -13,7 +13,6 @@ public protocol SubscriptionRepositoryProtocol: Sendable {
     func purchaseSubscription() async throws -> Transaction
     func restorePurchases() async throws
     func isSubscribed() async -> Bool
-    func getCurrentSubscriptionStatus() async -> Product.SubscriptionInfo.Status?
     func startTransactionListener() async
 }
 
@@ -45,10 +44,6 @@ public class SubscriptionRepository: SubscriptionRepositoryProtocol, @unchecked 
 
     public func isSubscribed() async -> Bool {
         return await service.checkSubscriptionStatus()
-    }
-
-    public func getCurrentSubscriptionStatus() async -> Product.SubscriptionInfo.Status? {
-        return await service.currentSubscription()
     }
 
     public func startTransactionListener() async {
