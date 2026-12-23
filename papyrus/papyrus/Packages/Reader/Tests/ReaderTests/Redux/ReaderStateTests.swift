@@ -14,10 +14,8 @@ import TextGeneration
 struct ReaderStateTests {
     @Test("Initial state should have default values")
     func initialState() {
-        // Given & When
         let state = ReaderState()
 
-        // Then
         #expect(state.mainCharacter == "")
         #expect(state.setting == "")
         #expect(state.loadedStories.isEmpty)
@@ -33,12 +31,10 @@ struct ReaderStateTests {
 
     @Test("Custom initialization should set all properties")
     func customInitialization() {
-        // Given
         let stories = [Story.arrange]
         let story = Story.arrange
         let settingsState = SettingsState()
 
-        // When
         let state = ReaderState(
             mainCharacter: "Test Character",
             setting: "Test Setting",
@@ -54,7 +50,6 @@ struct ReaderStateTests {
             focusedField: .mainCharacter
         )
 
-        // Then
         #expect(state.mainCharacter == "Test Character")
         #expect(state.setting == "Test Setting")
         #expect(state.loadedStories.count == 1)
@@ -70,74 +65,63 @@ struct ReaderStateTests {
 
     @Test("Can create chapter without story")
     func canCreateChapterWithoutStory() {
-        // Given
         let state = ReaderState()
 
-        // When & Then
         #expect(state.canCreateChapter)
     }
 
     @Test("Can create chapter with subscription")
     func canCreateChapterWithSubscription() {
-        // Given
         var settingsState = SettingsState()
         settingsState.isSubscribed = true
         let story = Story.arrange(chapters: [
             Chapter.arrange,
             Chapter.arrange,
-            Chapter.arrange, // 3 chapters
+            Chapter.arrange,
         ])
         let state = ReaderState(
             story: story,
             settingsState: settingsState
         )
 
-        // When & Then
         #expect(state.canCreateChapter)
     }
 
     @Test("Can create chapter without subscription under limit")
     func canCreateChapterWithoutSubscriptionUnderLimit() {
-        // Given
         var settingsState = SettingsState()
         settingsState.isSubscribed = false
-        let story = Story.arrange(chapters: [Chapter.arrange]) // 1 chapter
+        let story = Story.arrange(chapters: [Chapter.arrange])
         let state = ReaderState(
             story: story,
             settingsState: settingsState
         )
 
-        // When & Then
         #expect(state.canCreateChapter)
     }
 
     @Test("Cannot create chapter without subscription over limit")
     func cannotCreateChapterWithoutSubscriptionOverLimit() {
-        // Given
         var settingsState = SettingsState()
         settingsState.isSubscribed = false
         let story = Story.arrange(chapters: [
             Chapter.arrange,
-            Chapter.arrange, // 2 chapters (at limit)
+            Chapter.arrange,
         ])
         let state = ReaderState(
             story: story,
             settingsState: settingsState
         )
 
-        // When & Then
         #expect(!state.canCreateChapter)
     }
 
     @Test("Content state should be welcome for empty state")
     func contentStateWelcome() {
-        // Given
         let state = ReaderState()
 
-        // When & Then
         switch state.contentState {
         case .welcome:
-            // Expected
             break
         case .story, .interactiveStory:
             Issue.record("Expected welcome state")
@@ -146,14 +130,11 @@ struct ReaderStateTests {
 
     @Test("Content state should be welcome for story with empty chapters")
     func contentStateWelcomeWithEmptyStory() {
-        // Given
         let emptyStory = Story.arrange(chapters: [])
         let state = ReaderState(story: emptyStory)
 
-        // When & Then
         switch state.contentState {
         case .welcome:
-            // Expected
             break
         case .story, .interactiveStory:
             Issue.record("Expected welcome state for story with no chapters")
@@ -162,17 +143,14 @@ struct ReaderStateTests {
 
     @Test("Content state should be welcome for invalid chapter index")
     func contentStateWelcomeWithInvalidChapterIndex() {
-        // Given
         let story = Story.arrange(
             chapterIndex: 1,
-            chapters: [Chapter.arrange] // Index out of bounds
+            chapters: [Chapter.arrange]
         )
         let state = ReaderState(story: story)
 
-        // When & Then
         switch state.contentState {
         case .welcome:
-            // Expected
             break
         case .story, .interactiveStory:
             Issue.record("Expected welcome state for invalid chapter index")
@@ -181,14 +159,12 @@ struct ReaderStateTests {
 
     @Test("Content state should be story for valid story")
     func contentStateStory() {
-        // Given
         let story = Story.arrange(
             chapterIndex: 0,
             chapters: [Chapter.arrange, Chapter.arrange]
         )
         let state = ReaderState(story: story)
 
-        // When & Then
         switch state.contentState {
         case .welcome:
             Issue.record("Expected story state")
@@ -202,11 +178,9 @@ struct ReaderStateTests {
     }
 
     @Test("Loading step enum should be equatable",
-          arguments: [LoadingStep.idle, .identifyingTheme, .creatingPlotOutline, .condensingPlotOutline,
-                      .creatingChapterBreakdown, .parsingChapterSummaries, .analyzingStructure,
+          arguments: [LoadingStep.idle, .preparing, .creatingPlotOutline, .creatingChapterBreakdown,
                       .preparingNarrative, .writingChapter])
     func loadingStepEnum(step: LoadingStep) {
-        // Test that all loading steps are equatable
         #expect(step == step)
     }
 
@@ -218,12 +192,10 @@ struct ReaderStateTests {
 
     @Test("State equality should work correctly")
     func stateEquality() {
-        // Given
         let state1 = ReaderState(mainCharacter: "Test", setting: "Setting")
         let state2 = ReaderState(mainCharacter: "Test", setting: "Setting")
         let state3 = ReaderState(mainCharacter: "Different", setting: "Setting")
 
-        // When & Then
         #expect(state1 == state2)
         #expect(state1 != state3)
     }

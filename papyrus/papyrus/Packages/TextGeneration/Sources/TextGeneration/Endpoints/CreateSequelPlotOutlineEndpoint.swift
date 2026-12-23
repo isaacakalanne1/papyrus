@@ -28,11 +28,12 @@ struct CreateSequelPlotOutlineEndpoint: StoryEndpoint {
         **New Sequel Context:**
         - **Setting:** \(story.setting)
         - **Main Character:** \(story.mainCharacter)
-        - **Theme:** \(story.themeDescription)
         - **Perspective:** \(story.perspective.promptDescription)
 
         **Task:**
-        Develop a high-quality sequel plot outline that integrates the setting and main character seamlessly. The outline should be original, engaging, and emotionally resonant, with clear stakes, escalating conflict, and satisfying resolution. Aim for a story length equivalent to a novel (around 200,000-250,000 words if written out).
+        Begin with a 2-3 sentence **Theme** section identifying the sequel's theme and genre, staying true to those of the previous story.
+
+        Then, guided by that theme, develop a high-quality sequel plot outline that integrates the setting and main character seamlessly. The outline should be original, engaging, and emotionally resonant, with clear stakes, escalating conflict, and satisfying resolution. Aim for a story length equivalent to a novel (around 200,000-250,000 words if written out).
 
         Generate the sequel plot outline now, ensuring it creates a worthy continuation of the story.
         """

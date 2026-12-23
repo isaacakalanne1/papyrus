@@ -47,8 +47,7 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
     // MARK: - Story Creation Pipeline
 
     case let .generate(.chapter, story) where story.chapterSummaries.isEmpty:
-        // Stories saved before chapter summaries existed need them before a chapter can be written.
-        return .generate(.chapterSummaries, story)
+        return .generate(.storyDetails, story)
 
     case let .generate(step, story):
         do {
@@ -63,12 +62,10 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
         }
 
     case let .onGenerated(step, story):
-        // Don't bring back a story that was deleted while it was being generated.
         guard !state.deletedStoryIds.contains(story.id) else { return nil }
-        if let nextStep = step.next(for: story) {
+        if let nextStep = step.next {
             return .generate(nextStep, story)
         }
-        // Save the reducer's copy, which keeps changes made while the story was being generated.
         return .saveStory(state.loadedStory(withId: story.id) ?? story)
 
     case let .retryGeneration(retryAction):
@@ -174,7 +171,6 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
     }
 }
 
-/// Subscribers can always generate; everyone else only within the free limit.
 private func isAllowed(_ isWithinFreeLimit: Bool, _ environment: ReaderEnvironmentProtocol) async -> Bool {
     if isWithinFreeLimit { return true }
     return await (try? environment.subscriptionEnvironment.checkSubscriptionStatus()) ?? false

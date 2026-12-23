@@ -23,12 +23,8 @@ public enum MenuStatus: Equatable, Sendable {
 public enum LoadingStep: Equatable, Sendable {
     case idle
     case preparing
-    case identifyingTheme
     case creatingPlotOutline
-    case condensingPlotOutline
     case creatingChapterBreakdown
-    case parsingChapterSummaries
-    case analyzingStructure
     case preparingNarrative
     case writingChapter
 }
@@ -37,7 +33,6 @@ public struct ReaderState: Equatable, Sendable {
     var mainCharacter: String
     var setting: String
     var loadedStories: [Story]
-    /// Stories deleted this session, so that one still being generated isn't added back.
     var deletedStoryIds: Set<UUID> = []
     var story: Story?
     var sequelStory: Story?
@@ -49,17 +44,13 @@ public struct ReaderState: Equatable, Sendable {
     var selectedStoryForDetails: Story?
     var focusedField: ReaderField?
 
-    // Error state: the pipeline action that should be retried on "Try Again"
     var failedGenerationAction: ReaderAction?
 
-    // Deletion confirmation: the story awaiting user confirmation before deletion
     var storyPendingDeletion: Story?
 
-    // Interactive story mode
     var interactiveInputText: String
     var undoneChapters: [Chapter]
 
-    // UI State
     var menuStatus: MenuStatus
     var dragOffset: CGFloat
     var isSequelMode: Bool

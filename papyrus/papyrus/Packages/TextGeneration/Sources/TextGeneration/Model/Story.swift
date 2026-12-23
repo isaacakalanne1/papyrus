@@ -12,9 +12,7 @@ public struct Story: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
     public var mainCharacter: String
     public var setting: String
-    var themeDescription: String
     var plotOutline: String
-    var plotSummary: String
     var chaptersBreakdown: String
     public var chapterSummaries: [ChapterSummary]
     public var chapterIndex: Int
@@ -32,9 +30,7 @@ public struct Story: Codable, Equatable, Sendable, Identifiable {
         id: UUID = UUID(),
         mainCharacter: String = "",
         setting: String = "",
-        themeDescription: String = "",
         plotOutline: String = "",
-        plotSummary: String = "",
         chaptersBreakdown: String = "",
         chapterSummaries: [ChapterSummary] = [],
         chapterIndex: Int = 0,
@@ -50,9 +46,7 @@ public struct Story: Codable, Equatable, Sendable, Identifiable {
         self.id = id
         self.mainCharacter = mainCharacter
         self.setting = setting
-        self.themeDescription = themeDescription
         self.plotOutline = plotOutline
-        self.plotSummary = plotSummary
         self.chaptersBreakdown = chaptersBreakdown
         self.chapterSummaries = chapterSummaries
         self.chapterIndex = chapterIndex
@@ -73,9 +67,7 @@ public struct Story: Codable, Equatable, Sendable, Identifiable {
         id = try container.decode(UUID.self, forKey: .id)
         mainCharacter = try container.decode(String.self, forKey: .mainCharacter)
         setting = try container.decode(String.self, forKey: .setting)
-        themeDescription = try container.decodeIfPresent(String.self, forKey: .themeDescription) ?? ""
         plotOutline = try container.decode(String.self, forKey: .plotOutline)
-        plotSummary = try container.decodeIfPresent(String.self, forKey: .plotSummary) ?? ""
         chaptersBreakdown = try container.decode(String.self, forKey: .chaptersBreakdown)
         chapterSummaries = try container.decodeIfPresent([ChapterSummary].self, forKey: .chapterSummaries) ?? []
         chapterIndex = try container.decode(Int.self, forKey: .chapterIndex)

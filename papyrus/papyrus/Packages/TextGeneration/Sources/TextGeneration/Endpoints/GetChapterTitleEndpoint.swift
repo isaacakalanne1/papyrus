@@ -8,22 +8,14 @@ struct GetChapterTitleEndpoint: StoryEndpoint {
     }
 
     var userPrompt: String {
-        if !story.plotOutline.isEmpty {
-            return """
-            Based on the following story details, respond with the story title:
+        """
+        Based on the following story details, respond with the story title:
 
-            **Plot Outline:** \(story.plotOutline)
-            """
-        } else {
-            return """
-            Based on the following story details, respond with the story title:
-
-            **Main Character:** \(story.mainCharacter)
-            **Setting:** \(story.setting)
-            **Perspective:** \(story.perspective.promptDescription)
-            **First paragraph:** \(story.chapters.first?.content ?? "")
-            """
-        }
+        **Main Character:** \(story.mainCharacter)
+        **Setting:** \(story.setting)
+        **Perspective:** \(story.perspective.promptDescription)
+        **First paragraph:** \(story.chapters.first?.content ?? "")
+        """
     }
 
     var reasoning: OpenRouterReasoning? {

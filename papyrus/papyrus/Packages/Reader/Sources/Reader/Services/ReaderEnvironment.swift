@@ -11,12 +11,9 @@ import Subscription
 import TextGeneration
 
 public protocol ReaderEnvironmentProtocol: Sendable {
-    func createStoryTheme(story: Story) async throws -> Story
     func createPlotOutline(story: Story) async throws -> Story
-    func condensePlotOutline(story: Story) async throws -> Story
     func createSequelPlotOutline(story: Story, previousStory: Story) async throws -> Story
     func createChapterBreakdown(story: Story) async throws -> Story
-    func parseChapterSummaries(story: Story) async throws -> Story
     func getStoryDetails(story: Story) async throws -> Story
     func getChapterTitle(story: Story) async throws -> Story
     func createChapter(story: Story) async throws -> Story
@@ -50,16 +47,8 @@ public struct ReaderEnvironment: ReaderEnvironmentProtocol {
         self.subscriptionEnvironment = subscriptionEnvironment
     }
 
-    public func createStoryTheme(story: Story) async throws -> Story {
-        try await textGenerationEnvironment.createStoryTheme(story: story)
-    }
-
     public func createPlotOutline(story: Story) async throws -> Story {
         try await textGenerationEnvironment.createPlotOutline(story: story)
-    }
-
-    public func condensePlotOutline(story: Story) async throws -> Story {
-        try await textGenerationEnvironment.condensePlotOutline(story: story)
     }
 
     public func createSequelPlotOutline(story: Story, previousStory: Story) async throws -> Story {
@@ -68,10 +57,6 @@ public struct ReaderEnvironment: ReaderEnvironmentProtocol {
 
     public func createChapterBreakdown(story: Story) async throws -> Story {
         try await textGenerationEnvironment.createChapterBreakdown(story: story)
-    }
-
-    public func parseChapterSummaries(story: Story) async throws -> Story {
-        try await textGenerationEnvironment.parseChapterSummaries(story: story)
     }
 
     public func getStoryDetails(story: Story) async throws -> Story {

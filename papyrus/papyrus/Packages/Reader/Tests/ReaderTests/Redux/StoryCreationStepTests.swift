@@ -15,7 +15,7 @@ struct StoryCreationStepTests {
     // MARK: - Order
 
     @Test(arguments: [
-        (StoryMode.story, StoryCreationStep.theme),
+        (StoryMode.story, StoryCreationStep.plotOutline),
         (.interactive, .openingParagraph),
     ])
     func first(mode: StoryMode, expected: StoryCreationStep) {
@@ -23,40 +23,24 @@ struct StoryCreationStepTests {
     }
 
     @Test(arguments: [
-        (StoryCreationStep.theme, StoryCreationStep.plotOutline),
-        (.plotOutline, .plotSummary),
-        (.plotSummary, .chapterBreakdown),
-        (.chapterBreakdown, .chapterSummaries),
-        (.chapterSummaries, .storyDetails),
-        (.storyDetails, .title),
-        (.title, .chapter),
+        (StoryCreationStep.plotOutline, StoryCreationStep.chapterBreakdown),
+        (.chapterBreakdown, .storyDetails),
+        (.storyDetails, .chapter),
         (.chapter, nil),
         (.openingParagraph, .title),
+        (.title, nil),
         (.nextParagraph, nil),
     ] as [(StoryCreationStep, StoryCreationStep?)])
     func next(step: StoryCreationStep, expected: StoryCreationStep?) {
-        #expect(step.next(for: Story()) == expected)
-    }
-
-    @Test
-    func next_chapterSummaries_knownChapterCount_skipsToChapter() {
-        #expect(StoryCreationStep.chapterSummaries.next(for: Story(maxNumberOfChapters: 5)) == .chapter)
-    }
-
-    @Test
-    func next_title_interactiveStory_isFinished() {
-        #expect(StoryCreationStep.title.next(for: Story(mode: .interactive)) == nil)
+        #expect(step.next == expected)
     }
 
     // MARK: - Loading Step
 
     @Test(arguments: [
-        (StoryCreationStep.theme, LoadingStep.identifyingTheme),
-        (.plotOutline, .creatingPlotOutline),
-        (.plotSummary, .condensingPlotOutline),
+        (StoryCreationStep.plotOutline, LoadingStep.creatingPlotOutline),
         (.chapterBreakdown, .creatingChapterBreakdown),
-        (.chapterSummaries, .parsingChapterSummaries),
-        (.storyDetails, .analyzingStructure),
+        (.storyDetails, .preparingNarrative),
         (.title, .preparingNarrative),
         (.chapter, .writingChapter),
         (.openingParagraph, .writingChapter),
@@ -64,6 +48,13 @@ struct StoryCreationStepTests {
     ])
     func loadingStep(step: StoryCreationStep, expected: LoadingStep) {
         #expect(step.loadingStep == expected)
+    }
+
+    @Test
+    func loadingView_showsAStageForEveryStepBeforeTheChapter() {
+        let steps = sequence(first: StoryCreationStep.first(for: .story), next: \.next)
+
+        #expect(steps.map(\.loadingStep) == LoadingView.storyCreationStages + [.writingChapter])
     }
 
     // MARK: - Generate
@@ -76,11 +67,8 @@ struct StoryCreationStepTests {
         _ = try await environment.generate(step, for: story, sentenceCount: 4)
 
         let requests: [(steps: [StoryCreationStep], calledWith: Story?)] = [
-            ([.theme], environment.createStoryThemeCalledWith),
             ([.plotOutline], environment.createPlotOutlineCalledWith),
-            ([.plotSummary], environment.condensePlotOutlineCalledWith),
             ([.chapterBreakdown], environment.createChapterBreakdownCalledWith),
-            ([.chapterSummaries], environment.parseChapterSummariesCalledWith),
             ([.storyDetails], environment.getStoryDetailsCalledWith),
             ([.title], environment.getChapterTitleCalledWith),
             ([.chapter], environment.createChapterCalledWith),
@@ -98,9 +86,7 @@ struct StoryCreationStepTests {
         let environment = makeEnvironment()
         let run = await dispatch(.createStory(.story), to: ReaderState(mainCharacter: "Ada", setting: "London"), environment)
 
-        #expect(run.steps == [
-            .theme, .plotOutline, .plotSummary, .chapterBreakdown, .chapterSummaries, .storyDetails, .title, .chapter,
-        ])
+        #expect(run.steps == [.plotOutline, .chapterBreakdown, .storyDetails, .chapter])
         expectFinished(run.state)
         #expect(run.state.story?.mainCharacter == "Ada")
         #expect(run.state.story?.chapters.count == 1)
@@ -124,7 +110,7 @@ struct StoryCreationStepTests {
         let environment = makeEnvironment()
         let run = await dispatch(.createSequel, to: ReaderState(story: original), environment)
 
-        #expect(run.steps == [.plotSummary, .chapterBreakdown, .chapterSummaries, .storyDetails, .title, .chapter])
+        #expect(run.steps == [.chapterBreakdown, .storyDetails, .chapter])
         expectFinished(run.state)
         #expect(run.state.story == original)
         #expect(run.state.sequelStory?.prequelIds == [original.id])
@@ -201,7 +187,7 @@ struct StoryCreationStepTests {
         let state = readerReducer(ReaderState(), .createStory(.story))
         let story = try #require(state.story)
         let run = await dispatch(
-            .onGenerated(.theme, story),
+            .onGenerated(.plotOutline, story),
             to: readerReducer(state, .onDeletedStory(story.id)),
             environment
         )
@@ -217,7 +203,7 @@ struct StoryCreationStepTests {
         let story = Story(maxNumberOfChapters: 5, chapters: [Chapter(content: "One")])
         let run = await dispatch(.createChapter(story), to: ReaderState(story: story), makeEnvironment())
 
-        #expect(run.steps == [.chapter, .chapterSummaries, .chapter])
+        #expect(run.steps == [.chapter, .storyDetails, .chapter])
         #expect(run.state.story?.chapters.count == 2)
     }
 
@@ -244,7 +230,7 @@ struct StoryCreationStepTests {
         environment.createChapterBreakdownError = ReaderTestError()
         let failed = await dispatch(.createStory(.story), to: ReaderState(), environment)
 
-        #expect(failed.steps == [.theme, .plotOutline, .plotSummary, .chapterBreakdown])
+        #expect(failed.steps == [.plotOutline, .chapterBreakdown])
         #expect(!failed.state.isLoading)
         #expect(!environment.saveStoryCalled)
         let retryAction = try #require(failed.state.failedGenerationAction)
@@ -252,14 +238,13 @@ struct StoryCreationStepTests {
         environment.createChapterBreakdownError = nil
         let retried = await dispatch(.retryGeneration(retryAction), to: failed.state, environment)
 
-        #expect(retried.steps == [.chapterBreakdown, .chapterSummaries, .storyDetails, .title, .chapter])
+        #expect(retried.steps == [.chapterBreakdown, .storyDetails, .chapter])
         expectFinished(retried.state)
         #expect(environment.saveStoryCalled)
     }
 
     // MARK: - Helpers
 
-    /// Runs an action through the reducer and middleware, as the store does, until nothing more is dispatched.
     private func dispatch(
         _ action: ReaderAction,
         to initialState: ReaderState,
@@ -301,15 +286,13 @@ struct StoryCreationStepTests {
     }
 }
 
-/// Adds the content later steps depend on; every other step returns the story unchanged.
 private final class PipelineEnvironment: MockReaderEnvironment, @unchecked Sendable {
     static let newChapter = Chapter(content: "Chapter")
 
-    /// What the user does while a chapter is being written.
     var duringCreateChapter: [ReaderAction] = []
 
-    override func parseChapterSummaries(story: Story) async throws -> Story {
-        var story = try await super.parseChapterSummaries(story: story)
+    override func getStoryDetails(story: Story) async throws -> Story {
+        var story = try await super.getStoryDetails(story: story)
         story.chapterSummaries = [ChapterSummary(chapterNumber: 1, summary: "Summary")]
         return story
     }
