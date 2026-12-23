@@ -86,7 +86,6 @@ class TextSizeTests {
     func textSize_allCasesOrder() {
         let allCases = TextSize.allCases
 
-        // Verify the order matches expected progression
         #expect(allCases[0] == .small)
         #expect(allCases[1] == .medium)
         #expect(allCases[2] == .large)
@@ -152,7 +151,6 @@ class TextSizeTests {
     func textSize_fontSizeProgression() {
         let allCases = TextSize.allCases
 
-        // Verify font sizes increase in order
         for i in 0 ..< (allCases.count - 1) {
             let currentSize = allCases[i]
             let nextSize = allCases[i + 1]
@@ -162,11 +160,10 @@ class TextSizeTests {
 
     @Test
     func textSize_fontSizeMinimumValues() {
-        // Ensure all font sizes are reasonable
         for textSize in TextSize.allCases {
             #expect(textSize.fontSize > 0)
-            #expect(textSize.fontSize >= 10) // Minimum readable size
-            #expect(textSize.fontSize <= 30) // Maximum reasonable size
+            #expect(textSize.fontSize >= 10)
+            #expect(textSize.fontSize <= 30)
         }
     }
 
@@ -176,7 +173,6 @@ class TextSizeTests {
     func textSize_iconScaleProgression() {
         let allCases = TextSize.allCases
 
-        // Verify icon scales increase in order
         for i in 0 ..< (allCases.count - 1) {
             let currentSize = allCases[i]
             let nextSize = allCases[i + 1]
@@ -186,17 +182,15 @@ class TextSizeTests {
 
     @Test
     func textSize_iconScaleReasonableValues() {
-        // Ensure all icon scales are reasonable
         for textSize in TextSize.allCases {
             #expect(textSize.iconScale > 0)
-            #expect(textSize.iconScale >= 0.5) // Minimum visible scale
-            #expect(textSize.iconScale <= 2.0) // Maximum reasonable scale
+            #expect(textSize.iconScale >= 0.5)
+            #expect(textSize.iconScale <= 2.0)
         }
     }
 
     @Test
     func textSize_mediumIsBaseline() {
-        // Medium should be the baseline (1.0) for icon scale
         #expect(TextSize.medium.iconScale == 1.0)
     }
 
@@ -209,13 +203,10 @@ class TextSizeTests {
         TextSize.extraLarge
     ])
     func textSize_allProperties(textSize: TextSize) {
-        // Test that all properties are accessible and non-zero
         #expect(textSize.rawValue.isEmpty == false)
         #expect(textSize.fontSize > 0)
         #expect(textSize.iconScale > 0)
 
-        // Test consistency between properties
-        // Larger text sizes should generally have larger font sizes and icon scales
         if textSize != .small {
             let smallerCase = TextSize.allCases[TextSize.allCases.firstIndex(of: textSize)! - 1]
             #expect(textSize.fontSize >= smallerCase.fontSize)
@@ -227,7 +218,6 @@ class TextSizeTests {
 
     @Test
     func textSize_sendableConformance() async {
-        // Test that TextSize can be safely passed across concurrency boundaries
         let textSize = TextSize.medium
 
         let result = await withCheckedContinuation { continuation in

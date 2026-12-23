@@ -6,15 +6,6 @@
 import Settings
 import TextGeneration
 
-/// One AI request in the pipeline that turns the user's idea into something to read.
-///
-/// The redux flow is the same for every step: `.generate` runs it, `.onGenerated` stores the result
-/// and moves on to `next(for:)`, until there is no next step.
-///
-///     Story:       theme → plotOutline → plotSummary → chapterBreakdown → chapterSummaries
-///                        → storyDetails → title → chapter
-///     Sequel:      joins the story pipeline once its plot outline exists
-///     Interactive: openingParagraph → title, then nextParagraph for each user action
 public enum StoryCreationStep: Equatable, Sendable, CaseIterable {
     case theme
     case plotOutline
@@ -35,7 +26,6 @@ public enum StoryCreationStep: Equatable, Sendable, CaseIterable {
         }
     }
 
-    /// The step that follows this one, or `nil` when the story is ready to read.
     func next(for story: Story) -> StoryCreationStep? {
         switch self {
         case .theme: .plotOutline

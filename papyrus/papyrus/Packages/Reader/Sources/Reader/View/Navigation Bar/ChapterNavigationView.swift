@@ -16,7 +16,6 @@ struct ChapterNavigationView: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            // Previous Chapter Button
             MenuButton(
                 type: .previous,
                 isEnabled: story.chapterIndex > 0
@@ -26,18 +25,16 @@ struct ChapterNavigationView: View {
                 }
             }
 
-            // Story and Chapter Indicator
             Text("Chapter \(story.chapterIndex + 1) of \(story.maxNumberOfChapters > 0 ? story.maxNumberOfChapters : story.chapters.count)")
                 .font(.custom(store.state.settingsState.selectedFontName, size: 12))
                 .foregroundColor(PapyrusColor.textSecondary.color(in: colorScheme))
                 .frame(maxWidth: 200)
                 .accessibilityIdentifier("chapterNavigation.indicator")
 
-            // Next Chapter Button
             if store.state.isLoading && story.chapterIndex == story.chapters.count - 1 {
                 ProgressView()
                     .tint(PapyrusColor.iconPrimary.color(in: colorScheme))
-                    .frame(width: 44, height: 44) // Match MenuButton frame
+                    .frame(width: 44, height: 44)
             } else {
                 MenuButton(
                     type: .next,

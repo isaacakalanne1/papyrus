@@ -32,8 +32,6 @@ struct LoadingView: View {
     }
 
     private var stageProgress: CGFloat {
-        // Start at 15% for step 1, end at 85% for step 4
-        // This leaves room for the "writing chapter" step visually
         let startProgress: CGFloat = 0.15
         let endProgress: CGFloat = 0.85
         let progressRange = endProgress - startProgress
@@ -116,7 +114,6 @@ struct LoadingView: View {
     private var storyCreationLoadingView: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                // Animated writing indicator
                 ZStack {
                     Circle()
                         .fill(
@@ -164,15 +161,12 @@ struct LoadingView: View {
                             .foregroundColor(PapyrusColor.iconSecondary.color(in: colorScheme))
                     }
 
-                    // Progress bar
                     GeometryReader { geometry in
                         ZStack(alignment: .leading) {
-                            // Background track
                             RoundedRectangle(cornerRadius: 3)
                                 .fill(PapyrusColor.iconPrimary.color(in: colorScheme).opacity(0.2))
                                 .frame(height: 3)
 
-                            // Progress fill with subtle gradient
                             RoundedRectangle(cornerRadius: 3)
                                 .fill(
                                     LinearGradient(
@@ -192,7 +186,6 @@ struct LoadingView: View {
                 }
             }
 
-            // Subtitle
             HStack {
                 Text("Crafting your unique story foundation")
                     .font(.custom(fontName, size: 13))
@@ -252,7 +245,6 @@ struct LoadingView: View {
                 Spacer()
             }
 
-            // Subtitle
             HStack {
                 Text("Your story continues to unfold...")
                     .font(.custom(fontName, size: 13))

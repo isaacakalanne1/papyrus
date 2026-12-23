@@ -36,7 +36,6 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
             sequel.prequelIds.append(sequel.id)
             sequel.sequelIds = []
             sequel.id = UUID()
-            // An empty title and chapter count make the pipeline create the sequel's own.
             sequel.title = ""
             sequel.maxNumberOfChapters = 0
             sequel.mainCharacter = newState.mainCharacter
@@ -61,7 +60,6 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
 
     case let .onGenerated(step, story):
         if step == .chapter, var latestStory = newState.loadedStory(withId: story.id) {
-            // The story may have changed while its chapter was being written, such as its scroll position.
             latestStory.chapters = story.chapters
             newState = updateStoryInState(newState, story: latestStory)
         } else {

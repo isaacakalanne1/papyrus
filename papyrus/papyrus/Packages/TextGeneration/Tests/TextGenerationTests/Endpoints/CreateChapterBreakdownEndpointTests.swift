@@ -57,20 +57,17 @@ class CreateChapterBreakdownEndpointTests {
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
         #expect(json != nil)
 
-        // Verify basic structure
         #expect(json?["model"] as? String == "x-ai/grok-4.20")
 
         let messages = json?["messages"] as? [[String: Any]]
         #expect(messages?.count == 2)
 
-        // Verify system message
         let systemMessage = messages?[0]
         #expect(systemMessage?["role"] as? String == "system")
         let systemContent = systemMessage?["content"] as? String
         #expect(systemContent?.contains("story structure expert") == true)
         #expect(systemContent?.contains("detailed chapter breakdown") == true)
 
-        // Verify user message
         let userMessage = messages?[1]
         #expect(userMessage?["role"] as? String == "user")
         let userContent = userMessage?["content"] as? String
@@ -90,7 +87,6 @@ class CreateChapterBreakdownEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify narrative expertise references
         #expect(userContent?.contains("Blake Snyder") == true)
         #expect(userContent?.contains("Lisa Cron") == true)
         #expect(userContent?.contains("John Truby") == true)
@@ -129,7 +125,6 @@ class CreateChapterBreakdownEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify chapter requirements
         #expect(userContent?.contains("40-55 chapters") == true)
         #expect(userContent?.contains("200,000-250,000 words") == true)
         #expect(userContent?.contains("three acts") == true)
@@ -151,7 +146,6 @@ class CreateChapterBreakdownEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify chapter standalone requirements
         #expect(userContent?.contains("Each chapter must stand alone") == true)
         #expect(userContent?.contains("no grouping chapters into ranges") == true)
         #expect(userContent?.contains("avoid \"Chapters 5-7\"") == true)
@@ -171,7 +165,6 @@ class CreateChapterBreakdownEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify detail requirements
         #expect(userContent?.contains("key scenes, character arcs") == true)
         #expect(userContent?.contains("dialogue hooks") == true)
         #expect(userContent?.contains("sensory elements") == true)
@@ -191,7 +184,6 @@ class CreateChapterBreakdownEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify quality requirements
         #expect(userContent?.contains("smooth pacing, escalating tension") == true)
         #expect(userContent?.contains("deep character immersion") == true)
         #expect(userContent?.contains("polished, immersive") == true)
@@ -226,7 +218,6 @@ class CreateChapterBreakdownEndpointTests {
 
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
 
-        // Verify reasoning is included
         let reasoning = json?["reasoning"] as? [String: Any]
         #expect(reasoning != nil)
         #expect(reasoning?["max_tokens"] as? Int == 5000)
@@ -256,10 +247,8 @@ class CreateChapterBreakdownEndpointTests {
         let story = Story()
         _ = CreateChapterBreakdownEndpoint(story: story)
 
-        // This test verifies the response type is correctly defined
         let _: OpenRouterResponse.Type = CreateChapterBreakdownEndpoint.Response.self
 
-        // Test passes if compilation succeeds
         #expect(true)
     }
 }

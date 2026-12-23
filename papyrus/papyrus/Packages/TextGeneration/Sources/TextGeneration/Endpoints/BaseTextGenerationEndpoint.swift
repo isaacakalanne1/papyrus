@@ -34,7 +34,6 @@ struct OpenRouterRequest: Encodable {
     }
 }
 
-// Helper to create the body data for all text generation endpoints
 extension OpenRouterRequest {
     func toData() -> Data? {
         try? JSONEncoder().encode(self)

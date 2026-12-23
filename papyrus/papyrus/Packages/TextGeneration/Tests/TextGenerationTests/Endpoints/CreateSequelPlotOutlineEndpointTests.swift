@@ -62,20 +62,17 @@ class CreateSequelPlotOutlineEndpointTests {
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
         #expect(json != nil)
 
-        // Verify basic structure
         #expect(json?["model"] as? String == "x-ai/grok-4.20")
 
         let messages = json?["messages"] as? [[String: Any]]
         #expect(messages?.count == 2)
 
-        // Verify system message
         let systemMessage = messages?[0]
         #expect(systemMessage?["role"] as? String == "system")
         let systemContent = systemMessage?["content"] as? String
         #expect(systemContent?.contains("creative story planner specializing in creating sequels") == true)
         #expect(systemContent?.contains("builds upon the previous story") == true)
 
-        // Verify user message
         let userMessage = messages?[1]
         #expect(userMessage?["role"] as? String == "user")
         let userContent = userMessage?["content"] as? String
@@ -106,7 +103,6 @@ class CreateSequelPlotOutlineEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify previous story context is included
         #expect(userContent?.contains("**Previous Story Context:**") == true)
         #expect(userContent?.contains("**Setting:** \(previousSetting)") == true)
         #expect(userContent?.contains("**Main Character:** \(previousCharacter)") == true)
@@ -129,7 +125,6 @@ class CreateSequelPlotOutlineEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify new sequel context is included
         #expect(userContent?.contains("**New Sequel Context:**") == true)
         #expect(userContent?.contains("**Setting:** \(newSetting)") == true)
         #expect(userContent?.contains("**Main Character:** \(newCharacter)") == true)
@@ -151,7 +146,6 @@ class CreateSequelPlotOutlineEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify previous chapters are included with proper formatting
         #expect(userContent?.contains("**Previous Story Chapters:**") == true)
         #expect(userContent?.contains("Once upon a time...") == true)
         #expect(userContent?.contains("The adventure continues...") == true)
@@ -171,7 +165,6 @@ class CreateSequelPlotOutlineEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Should still include the chapters section even if empty
         #expect(userContent?.contains("**Previous Story Chapters:**") == true)
     }
 
@@ -189,7 +182,6 @@ class CreateSequelPlotOutlineEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify storytelling expertise references
         #expect(userContent?.contains("Joseph Campbell") == true)
         #expect(userContent?.contains("Robert McKee") == true)
         #expect(userContent?.contains("Syd Field") == true)
@@ -211,7 +203,6 @@ class CreateSequelPlotOutlineEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Verify sequel-specific requirements
         #expect(userContent?.contains("sequel plot outline") == true)
         #expect(userContent?.contains("worthy continuation of the story") == true)
         #expect(userContent?.contains("200,000-250,000 words") == true)
@@ -228,7 +219,6 @@ class CreateSequelPlotOutlineEndpointTests {
 
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
 
-        // Verify reasoning is included
         let reasoning = json?["reasoning"] as? [String: Any]
         #expect(reasoning != nil)
         #expect(reasoning?["max_tokens"] as? Int == 5000)
@@ -242,10 +232,8 @@ class CreateSequelPlotOutlineEndpointTests {
         let previousStory = Story()
         _ = CreateSequelPlotOutlineEndpoint(story: story, previousStory: previousStory)
 
-        // This test verifies the response type is correctly defined
         let _: OpenRouterResponse.Type = CreateSequelPlotOutlineEndpoint.Response.self
 
-        // Test passes if compilation succeeds
         #expect(true)
     }
 }

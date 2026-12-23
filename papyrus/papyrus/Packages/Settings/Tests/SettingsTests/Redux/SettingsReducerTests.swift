@@ -52,7 +52,6 @@ class SettingsReducerTests {
 
         let newState = settingsReducer(initialState, .onLoadedSettings(loadedSettings))
 
-        // onLoadedSettings completely replaces state, so expected = loaded settings
         let expectedState = loadedSettings
 
         #expect(newState == expectedState)
@@ -70,7 +69,6 @@ class SettingsReducerTests {
 
         let newState = settingsReducer(initialState, .onLoadedSettings(loadedSettings))
 
-        // onLoadedSettings completely replaces state, so expected = loaded settings
         let expectedState = loadedSettings
 
         #expect(newState == expectedState)
@@ -214,7 +212,6 @@ class SettingsReducerTests {
         let newState = settingsReducer(initialState, action)
 
         var expectedState = initialState
-        // No changes expected for no-op actions
 
         #expect(newState == expectedState)
     }
@@ -228,9 +225,7 @@ class SettingsReducerTests {
 
         _ = settingsReducer(originalState, .selectTextSize(.large))
 
-        // Original state should remain unchanged
         var expectedOriginalState = originalState
-        // No changes expected to original state
         #expect(originalState == expectedOriginalState)
         #expect(originalState == originalStateSnapshot)
     }
@@ -269,7 +264,6 @@ class SettingsReducerTests {
 
         let newState = settingsReducer(initialState, .onLoadedSettings(identicalSettings))
 
-        // onLoadedSettings completely replaces state, so expected = loaded settings
         let expectedState = identicalSettings
 
         #expect(newState == expectedState)
@@ -282,7 +276,6 @@ class SettingsReducerTests {
         let defaultState = SettingsState.arrange
 
         var expectedDefaultState = SettingsState.arrange
-        // No changes expected to default state
         #expect(defaultState == expectedDefaultState)
 
         let newState = settingsReducer(defaultState, .selectTextSize(.small))
@@ -299,29 +292,24 @@ class SettingsReducerTests {
     func reducer_multipleActions() {
         var state = SettingsState.arrange
 
-        // Apply multiple actions in sequence
         state = settingsReducer(state, .selectTextSize(.large))
         var expectedState = state
         expectedState.selectedTextSize = .large
         #expect(state == expectedState)
 
-        // Load new settings
         let loadedSettings = SettingsState.arrange(selectedTextSize: .small, isSubscribed: true)
         state = settingsReducer(state, .onLoadedSettings(loadedSettings))
         expectedState = loadedSettings
         #expect(state == expectedState)
 
-        // Change text size again
         state = settingsReducer(state, .selectTextSize(.extraLarge))
         expectedState = state
         expectedState.selectedTextSize = .extraLarge
         #expect(state == expectedState)
 
-        // No-op action
         let beforeNoOp = state
         state = settingsReducer(state, .saveSettings)
         expectedState = beforeNoOp
-        // No changes expected for no-op actions
         #expect(state == expectedState)
         #expect(state == beforeNoOp)
     }

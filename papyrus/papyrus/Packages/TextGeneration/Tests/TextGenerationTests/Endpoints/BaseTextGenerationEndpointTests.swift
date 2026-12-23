@@ -140,7 +140,6 @@ class BaseTextGenerationEndpointTests {
         let data = request.toData()
         #expect(data != nil)
 
-        // Verify it's valid JSON by parsing it
         let json = try JSONSerialization.jsonObject(with: data!)
         #expect(json is [String: Any])
     }

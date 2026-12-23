@@ -28,7 +28,6 @@ class SettingsMiddlewareTests {
         let result = await settingsMiddleware(state, .selectTextSize(textSize), environment)
 
         #expect(result == .saveSettings)
-        // Environment should not be called for selectTextSize
         #expect(!environment.loadSettingsCalled)
         #expect(!environment.saveSettingsCalled)
     }
@@ -201,11 +200,9 @@ class SettingsMiddlewareTests {
         let initialState = SettingsState(selectedTextSize: .medium, isSubscribed: false)
         let environment = MockSettingsEnvironment()
 
-        // Step 1: Select text size
         let selectResult = await settingsMiddleware(initialState, .selectTextSize(.large), environment)
         #expect(selectResult == .saveSettings)
 
-        // Step 2: Save settings (simulating the saveSettings action being dispatched)
         let updatedState = SettingsState(selectedTextSize: .large, isSubscribed: false)
         let saveResult = await settingsMiddleware(updatedState, .saveSettings, environment)
 
@@ -222,12 +219,10 @@ class SettingsMiddlewareTests {
         let environment = MockSettingsEnvironment()
         environment.loadSettingsError = SettingsTestError("Persistent error")
 
-        // First attempt
         let result1 = await settingsMiddleware(state, .loadSettings, environment)
         #expect(result1 == .failedToLoadSettings)
         #expect(environment.loadSettingsCallCount == 1)
 
-        // Second attempt
         let result2 = await settingsMiddleware(state, .loadSettings, environment)
         #expect(result2 == .failedToLoadSettings)
         #expect(environment.loadSettingsCallCount == 2)
@@ -239,12 +234,10 @@ class SettingsMiddlewareTests {
         let environment = MockSettingsEnvironment()
         environment.saveSettingsError = SettingsTestError("Persistent save error")
 
-        // First attempt
         let result1 = await settingsMiddleware(state, .saveSettings, environment)
         #expect(result1 == .failedToSaveSettings)
         #expect(environment.saveSettingsCallCount == 1)
 
-        // Second attempt
         let result2 = await settingsMiddleware(state, .saveSettings, environment)
         #expect(result2 == .failedToSaveSettings)
         #expect(environment.saveSettingsCallCount == 2)
@@ -261,7 +254,6 @@ class SettingsMiddlewareTests {
 
         _ = await settingsMiddleware(state, .loadSettings, environment)
 
-        // Verify the environment's settingsSubject is updated
         #expect(environment.settingsSubject.value == loadedSettings)
     }
 
@@ -272,7 +264,6 @@ class SettingsMiddlewareTests {
 
         _ = await settingsMiddleware(state, .saveSettings, environment)
 
-        // Verify the environment's settingsSubject is updated with saved state
         #expect(environment.settingsSubject.value == state)
     }
 }

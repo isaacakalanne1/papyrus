@@ -47,7 +47,6 @@ struct InteractiveContentView: View {
                     }
                 }
 
-                // Close button
                 MenuButton(type: .close) {
                     store.dispatch(.setStory(nil))
                 }

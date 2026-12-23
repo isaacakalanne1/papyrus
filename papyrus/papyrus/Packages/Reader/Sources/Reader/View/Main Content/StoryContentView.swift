@@ -75,7 +75,6 @@ struct StoryContentView: View {
         }
     }
 
-    /// Runs until the story is closed or another one is opened.
     @Sendable
     private func saveScrollOffsetPeriodically() async {
         while (try? await Task.sleep(for: .seconds(5))) != nil {

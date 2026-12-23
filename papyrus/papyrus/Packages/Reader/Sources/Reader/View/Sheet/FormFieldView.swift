@@ -56,11 +56,9 @@ struct FormFieldView: View {
                 .padding(12)
                 .background {
                     ZStack {
-                        // Normal background
                         RoundedRectangle(cornerRadius: 8)
                             .fill(PapyrusColor.iconPrimary.color(in: colorScheme).opacity(0.1))
 
-                        // Hint glow effect
                         if showHint {
                             RoundedRectangle(cornerRadius: 8)
                                 .stroke(
@@ -88,7 +86,6 @@ struct FormFieldView: View {
                     onSubmit?()
                 }
 
-            // Hint text
             if showHint, let hintText = hintText {
                 Text(hintText)
                     .font(.custom(fontName, size: 13))
@@ -110,7 +107,6 @@ struct FormFieldView: View {
     }
 }
 
-// Helper extension for repeating animations
 extension Animation {
     func repeatWhile(_ condition: Bool, autoreverses: Bool = true) -> Animation {
         condition ? repeatForever(autoreverses: autoreverses) : self

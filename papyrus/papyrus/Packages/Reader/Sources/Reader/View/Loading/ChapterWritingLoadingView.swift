@@ -32,7 +32,6 @@ struct ChapterWritingLoadingView: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 16) {
-                // Animated writing indicator
                 ZStack {
                     Circle()
                         .fill(
@@ -106,7 +105,6 @@ struct ChapterWritingLoadingView: View {
                 )
         )
         .onAppear {
-            // Start pulse animation
             withAnimation(
                 Animation.easeInOut(duration: 1.5)
                     .repeatForever(autoreverses: true)
@@ -114,7 +112,6 @@ struct ChapterWritingLoadingView: View {
                 pulseScale = 1.15
             }
 
-            // Start dots animation
             Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { _ in
                 Task { @MainActor in
                     withAnimation {
@@ -123,7 +120,6 @@ struct ChapterWritingLoadingView: View {
                 }
             }
 
-            // Show quote after a delay
             currentQuote = writingQuotes.randomElement() ?? writingQuotes[0]
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 withAnimation {
@@ -136,7 +132,6 @@ struct ChapterWritingLoadingView: View {
 
 #Preview {
     VStack(spacing: 0) {
-        // Simulated unified navigation bar
         HStack {
             Image(systemName: "text.alignleft")
                 .font(.system(size: 20))
@@ -154,10 +149,8 @@ struct ChapterWritingLoadingView: View {
         }
         .background(PapyrusColor.background.color(in: .parchment).opacity(0.95))
 
-        // Chapter writing loading view
         ChapterWritingLoadingView()
 
-        // Simulated content
         Rectangle()
             .fill(PapyrusColor.background.color(in: .parchment))
             .frame(maxWidth: .infinity, maxHeight: .infinity)

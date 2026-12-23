@@ -20,7 +20,6 @@ struct NewStoryForm: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            // Header
             HStack {
                 Text(store.state.isSequelMode ? "Create Sequel" : "New Story")
                     .font(.custom(store.state.settingsState.selectedFontName, size: 20))
@@ -66,7 +65,6 @@ struct NewStoryForm: View {
                 store.dispatch(.setFocusedField(nil))
             }
 
-            // More options collapsible section
             VStack(spacing: 12) {
                 HStack {
                     Text("More options")

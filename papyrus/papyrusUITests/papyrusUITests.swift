@@ -7,8 +7,6 @@
 
 import XCTest
 
-/// Runs the app with `-uiTesting`, which swaps in stubbed AI, subscription and storage
-/// so every launch starts from an empty, offline state.
 final class papyrusUITests: XCTestCase {
     private let timeout: TimeInterval = 10
     private var app: XCUIApplication!
@@ -71,7 +69,6 @@ final class papyrusUITests: XCTestCase {
         createStory()
         createAndOpenSecondChapter()
 
-        // Two chapters is the free limit, and the stubbed App Store is never subscribed.
         tapNextChapter()
 
         XCTAssertTrue(element("subscription.title").waitForExistence(timeout: timeout))
@@ -133,7 +130,6 @@ final class papyrusUITests: XCTestCase {
         XCTAssertTrue(element("story.content").waitForExistence(timeout: timeout))
     }
 
-    /// The first tap writes chapter 2 in the background; the second moves to it.
     private func createAndOpenSecondChapter() {
         tapNextChapter()
         XCTAssertTrue(waitUntil(element("menuButton.next"), \.isEnabled, is: true))

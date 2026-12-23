@@ -7,10 +7,6 @@ import PapyrusStyleKit
 import SwiftUI
 import TextGeneration
 
-/// A fully custom deletion confirmation dialog.
-/// Presented as a floating parchment card, matching the visual language of
-/// `StoryDetailsPopup`: same card dimensions, corner radius, shadow, gradient,
-/// and Georgia serif typography.
 struct DeleteConfirmationSheet: View {
     let story: Story
     let onDelete: () -> Void
@@ -32,13 +28,11 @@ struct DeleteConfirmationSheet: View {
 
     var body: some View {
         ZStack {
-            // Scrim — tapping it acts as cancel, consistent with StoryDetailsPopup behaviour.
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture { onCancel() }
 
             VStack(spacing: 24) {
-                // Header
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Delete Story")
@@ -56,7 +50,6 @@ struct DeleteConfirmationSheet: View {
                     MenuButton(type: .close) { onCancel() }
                 }
 
-                // Story name badge — so the user knows exactly what they are about to lose.
                 HStack(spacing: 12) {
                     Image(systemName: "book.closed")
                         .font(.system(size: 16))
@@ -78,7 +71,6 @@ struct DeleteConfirmationSheet: View {
                         )
                 )
 
-                // Body copy
                 Text("Are you sure you want to permanently delete \'\(storyTitle)\'? All chapters will be lost.")
                     .font(.custom(fontName, size: 15))
                     .foregroundColor(PapyrusColor.textSecondary.color(in: colorScheme))
@@ -88,9 +80,7 @@ struct DeleteConfirmationSheet: View {
 
                 Spacer()
 
-                // Action buttons — destructive stacked above cancel.
                 VStack(spacing: 10) {
-                    // Delete — visually distinct: error-toned, filled
                     Button(action: onDelete) {
                         HStack(spacing: 10) {
                             Image(systemName: "trash")
@@ -118,8 +108,6 @@ struct DeleteConfirmationSheet: View {
                         )
                     }
 
-                    // Cancel — subdued, no fill; mirrors the secondary visual weight
-                    // used elsewhere in the app for non-primary actions.
                     Button(action: onCancel) {
                         Text("Cancel")
                             .font(.custom(fontName, size: 17))
@@ -149,7 +137,7 @@ struct DeleteConfirmationSheet: View {
                     )
                     .shadow(color: Color.black.opacity(0.2), radius: 20, x: 0, y: 10)
             )
-            .onTapGesture {} // Prevent tap from propagating to the scrim behind
+            .onTapGesture {}
         }
     }
 }

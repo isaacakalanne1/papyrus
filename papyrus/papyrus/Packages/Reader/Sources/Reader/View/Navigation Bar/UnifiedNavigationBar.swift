@@ -16,7 +16,6 @@ struct UnifiedNavigationBar: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                // Menu button (left)
                 MenuButton(type: .menu) {
                     withAnimation(.easeInOut(duration: 0.3)) {
                         let newStatus: MenuStatus = store.state.menuStatus == .storyOpen ? .closed : .storyOpen
@@ -24,7 +23,6 @@ struct UnifiedNavigationBar: View {
                     }
                 }
 
-                // Chapter navigation (center) - only show for non-interactive stories
                 if let story = store.state.story,
                    story.mode != .interactive,
                    !story.chapters.isEmpty,
@@ -39,7 +37,6 @@ struct UnifiedNavigationBar: View {
                     Spacer()
                 }
 
-                // Settings button (right)
                 MenuButton(type: .settings) {
                     withAnimation(.easeInOut(duration: 0.3)) {
                         let newStatus: MenuStatus = store.state.menuStatus == .settingsOpen ? .closed : .settingsOpen

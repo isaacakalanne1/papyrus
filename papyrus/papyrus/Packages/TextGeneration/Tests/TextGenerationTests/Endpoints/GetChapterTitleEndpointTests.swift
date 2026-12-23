@@ -55,19 +55,16 @@ class GetChapterTitleEndpointTests {
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
         #expect(json != nil)
 
-        // Verify basic structure
         #expect(json?["model"] as? String == "x-ai/grok-4.20")
 
         let messages = json?["messages"] as? [[String: Any]]
         #expect(messages?.count == 2)
 
-        // Verify system message
         let systemMessage = messages?[0]
         #expect(systemMessage?["role"] as? String == "system")
         let systemContent = systemMessage?["content"] as? String
         #expect(systemContent?.contains("creative story titling expert") == true)
 
-        // Verify user message
         let userMessage = messages?[1]
         #expect(userMessage?["role"] as? String == "user")
         let userContent = userMessage?["content"] as? String
@@ -122,7 +119,6 @@ class GetChapterTitleEndpointTests {
 
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
 
-        // Verify reasoning is not included (nil should not appear in JSON)
         #expect(json?["reasoning"] == nil)
     }
 
@@ -133,10 +129,8 @@ class GetChapterTitleEndpointTests {
         let story = Story()
         _ = GetChapterTitleEndpoint(story: story)
 
-        // This test verifies the response type is correctly defined
         let _: OpenRouterResponse.Type = GetChapterTitleEndpoint.Response.self
 
-        // Test passes if compilation succeeds
         #expect(true)
     }
 }

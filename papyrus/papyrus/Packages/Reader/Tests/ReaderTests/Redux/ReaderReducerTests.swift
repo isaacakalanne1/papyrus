@@ -65,7 +65,6 @@ class ReaderReducerTests {
         let newState = readerReducer(initialState, .createSequel)
 
         var expectedState = initialState
-        // No change expected as createSequel is handled by middleware
 
         #expect(newState == expectedState)
     }
@@ -216,7 +215,6 @@ class ReaderReducerTests {
         let initialState = ReaderState.arrange
 
         var expectedState = initialState
-        // No change expected as createChapter is handled by middleware
 
         let newState = readerReducer(initialState, .createChapter(Story()))
 
@@ -260,7 +258,7 @@ class ReaderReducerTests {
         )
 
         var expectedState = initialState
-        expectedState.story = currentStory // Story remains unchanged
+        expectedState.story = currentStory
         expectedState.isLoading = false
         expectedState.loadingStep = .idle
         expectedState.loadedStories = [updatedStory]
@@ -396,7 +394,6 @@ class ReaderReducerTests {
         let initialState = ReaderState.arrange(story: currentStory)
 
         var expectedState = initialState
-        // The current story is kept when deleting a different one
         expectedState.deletedStoryIds = [deletedStoryId]
 
         let newState = readerReducer(initialState, .onDeletedStory(deletedStoryId))
@@ -444,7 +441,6 @@ class ReaderReducerTests {
         var expectedState = initialState
         expectedState.story?.chapterIndex = 1
         expectedState.story?.scrollOffset = 0
-        // The reducer adds the updated story to loadedStories
         expectedState.loadedStories = [expectedState.story!]
 
         let newState = readerReducer(initialState, .updateChapterIndex(story, 1))
@@ -462,7 +458,6 @@ class ReaderReducerTests {
         var expectedState = initialState
         expectedState.story?.chapterIndex = 0
         expectedState.story?.scrollOffset = 0
-        // The reducer adds the updated story to loadedStories
         expectedState.loadedStories = [expectedState.story!]
 
         let newState = readerReducer(initialState, .updateChapterIndex(story, -1))
@@ -479,9 +474,8 @@ class ReaderReducerTests {
         let initialState = ReaderState.arrange(story: story)
 
         var expectedState = initialState
-        expectedState.story?.chapterIndex = 1 // Clamped to max index
+        expectedState.story?.chapterIndex = 1
         expectedState.story?.scrollOffset = 0
-        // The reducer adds the updated story to loadedStories
         expectedState.loadedStories = [expectedState.story!]
 
         let newState = readerReducer(initialState, .updateChapterIndex(story, 5))
@@ -499,7 +493,6 @@ class ReaderReducerTests {
         let initialState = ReaderState.arrange(story: currentStory)
 
         var expectedState = initialState
-        // Current story should remain unchanged when updating a different story
         expectedState.loadedStories = [differentStory]
         expectedState.loadedStories[0].chapterIndex = 1
         expectedState.loadedStories[0].scrollOffset = 0
@@ -522,7 +515,6 @@ class ReaderReducerTests {
 
         var expectedState = initialState
         expectedState.story?.scrollOffset = 100.5
-        // Update the story in loadedStories as well
         if let index = expectedState.loadedStories.firstIndex(where: { $0.id == storyId }) {
             expectedState.loadedStories[index].scrollOffset = 100.5
         }
@@ -537,7 +529,6 @@ class ReaderReducerTests {
         let initialState = ReaderState.arrange(story: nil)
 
         var expectedState = initialState
-        // No change expected when there's no story
 
         let newState = readerReducer(initialState, .updateScrollOffset(100.0))
 
@@ -800,7 +791,6 @@ class ReaderReducerTests {
         let storyId = UUID()
 
         var expectedState = initialState
-        // No change expected as deleteStory is handled by middleware
 
         let newState = readerReducer(initialState, .deleteStory(storyId))
 
@@ -813,7 +803,6 @@ class ReaderReducerTests {
         let initialState = ReaderState.arrange(story: story)
 
         var expectedState = initialState
-        // No change expected as saveStory is handled by middleware
 
         let newState = readerReducer(initialState, .saveStory(story))
 

@@ -13,7 +13,6 @@ import TextGeneration
 import TextGenerationMocks
 
 struct ReaderStateReadingTests {
-    /// A five-chapter story with two chapters written so far.
     private func story(chapterIndex: Int, written: Int = 2) -> Story {
         .arrange(
             chapterIndex: chapterIndex,

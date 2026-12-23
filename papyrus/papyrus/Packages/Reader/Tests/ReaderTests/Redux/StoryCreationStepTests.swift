@@ -259,7 +259,6 @@ struct StoryCreationStepTests {
 
     // MARK: - Helpers
 
-    /// Runs an action through the reducer and middleware, as the store does, until nothing more is dispatched.
     private func dispatch(
         _ action: ReaderAction,
         to initialState: ReaderState,
@@ -301,11 +300,9 @@ struct StoryCreationStepTests {
     }
 }
 
-/// Adds the content later steps depend on; every other step returns the story unchanged.
 private final class PipelineEnvironment: MockReaderEnvironment, @unchecked Sendable {
     static let newChapter = Chapter(content: "Chapter")
 
-    /// What the user does while a chapter is being written.
     var duringCreateChapter: [ReaderAction] = []
 
     override func parseChapterSummaries(story: Story) async throws -> Story {

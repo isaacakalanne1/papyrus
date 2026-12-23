@@ -386,7 +386,6 @@ class ReaderEnvironmentTests {
         let story2 = Story(title: "Story 2")
         let story3 = Story(title: "Story 3")
 
-        // Setup mock data store with stories
         mockDataStore.addStory(story1)
         mockDataStore.addStory(story2)
         mockDataStore.addStory(story3)
@@ -418,15 +417,14 @@ class ReaderEnvironmentTests {
         let story1 = Story(title: "Story 1")
         let missingStoryId = UUID()
 
-        // Setup mock data store
         mockDataStore.addStory(story1)
-        mockDataStore.storyIds.append(missingStoryId) // Add ID but not the story
+        mockDataStore.storyIds.append(missingStoryId)
 
         let result = try await environment.loadAllStories()
 
         #expect(mockDataStore.getAllSavedStoryIdsCalled)
-        #expect(mockDataStore.loadStoryWithIdCallCount == 2) // Called for both IDs
-        #expect(result.count == 1) // Only one story returned (nil skipped)
+        #expect(mockDataStore.loadStoryWithIdCallCount == 2)
+        #expect(result.count == 1)
         #expect(result.first?.title == "Story 1")
     }
 
@@ -467,7 +465,6 @@ class ReaderEnvironmentTests {
             subscriptionEnvironment: mockSubscription
         )
 
-        // Test that properties are accessible and of correct type
         #expect(environment.settingsEnvironment is MockSettingsEnvironment)
         #expect(environment.subscriptionEnvironment is MockSubscriptionEnvironment)
     }

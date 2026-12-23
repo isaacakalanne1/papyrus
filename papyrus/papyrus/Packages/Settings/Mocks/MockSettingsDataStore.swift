@@ -46,7 +46,6 @@ public class MockSettingsDataStore: SettingsDataStoreProtocol, @unchecked Sendab
             throw error
         }
 
-        // Update internal storage for realistic behavior
         storedSettings = settings
     }
 
@@ -58,7 +57,6 @@ public class MockSettingsDataStore: SettingsDataStoreProtocol, @unchecked Sendab
             throw error
         }
 
-        // Return configured return value or stored settings
         if let storedSettings = storedSettings {
             return storedSettings
         }

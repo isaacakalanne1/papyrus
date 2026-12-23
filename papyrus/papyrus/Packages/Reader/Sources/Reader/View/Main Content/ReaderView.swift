@@ -40,9 +40,7 @@ struct ReaderView: View {
             store.dispatch(.setShowSubscriptionSheet(newValue))
         }
         ZStack(alignment: .leading) {
-            // Main content
             VStack(spacing: 0) {
-                // Generation error banner (shown when a pipeline step fails)
                 if let failedAction = store.state.failedGenerationAction {
                     GenerationErrorView(
                         fontName: store.state.settingsState.selectedFontName,
@@ -57,19 +55,18 @@ struct ReaderView: View {
                 }
 
                 ContentStateView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .scrollBounceBehavior(.basedOnSize)
-                .animation(.easeInOut(duration: 0.4), value: store.state.isLoading)
-                .menuGestures(
-                    isEnabled: !store.state.contentState.hasStory
-                )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .animation(.easeInOut(duration: 0.4), value: store.state.isLoading)
+                    .menuGestures(
+                        isEnabled: !store.state.contentState.hasStory
+                    )
 
                 UnifiedNavigationBar()
                     .ignoresSafeArea(.keyboard)
             }
             .environment(\.readerFocusedField, $focusedField)
 
-            // Loading bar (overlaid above content so it appears over background images)
             if store.state.isLoading && !store.state.contentState.hasStory {
                 VStack {
                     LoadingView(
@@ -82,7 +79,6 @@ struct ReaderView: View {
                 }
             }
 
-            // Modal overlay for both menu and settings
             ModalOverlay(
                 isPresented: store.state.menuStatus != .closed,
                 opacity: store.state.menuOverlayOpacity,
@@ -95,10 +91,8 @@ struct ReaderView: View {
                 isEnabled: !store.state.contentState.hasStory
             )
 
-            // Side menu
             StoryMenu()
 
-            // Settings menu (slides from right)
             SettingsMenu()
         }
         .environment(\.papyrusColorScheme, activeColorScheme)

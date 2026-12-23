@@ -63,7 +63,6 @@ public class MockReaderDataStore: ReaderDataStoreProtocol, @unchecked Sendable {
             throw error
         }
 
-        // Update internal storage for realistic behavior
         stories[story.id] = story
         if !storyIds.contains(story.id) {
             storyIds.append(story.id)
@@ -80,7 +79,6 @@ public class MockReaderDataStore: ReaderDataStoreProtocol, @unchecked Sendable {
             throw error
         }
 
-        // Return configured return value or check internal storage
         if let returnValue = loadStoryWithIdReturnValue {
             return returnValue
         }
@@ -96,7 +94,6 @@ public class MockReaderDataStore: ReaderDataStoreProtocol, @unchecked Sendable {
             throw error
         }
 
-        // Return configured return value or internal storage
         if !getAllSavedStoryIdsReturnValue.isEmpty {
             return getAllSavedStoryIdsReturnValue
         }
@@ -114,7 +111,6 @@ public class MockReaderDataStore: ReaderDataStoreProtocol, @unchecked Sendable {
             throw error
         }
 
-        // Update internal storage for realistic behavior
         stories.removeValue(forKey: id)
         storyIds.removeAll { $0 == id }
     }

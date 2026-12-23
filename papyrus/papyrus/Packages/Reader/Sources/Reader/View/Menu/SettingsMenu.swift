@@ -42,13 +42,10 @@ struct SettingsMenu: View {
 
         switch menuStatus {
         case .settingsOpen:
-            // Settings is open, allow closing gesture
             return max(0, dragOffset)
         case .storyOpen:
-            // Story menu is open, keep settings offscreen
             return 280
         case .closed:
-            // Both closed, only respond to negative drag (opening gesture)
             return 280 + min(0, dragOffset)
         }
     }

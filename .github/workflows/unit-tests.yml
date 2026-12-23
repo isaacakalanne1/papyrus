@@ -11,8 +11,6 @@ concurrency:
 jobs:
   test:
     name: Run unit tests
-    # Intel pool: the arm64 macos-26 pool often fails to acquire a runner within 15 minutes.
-    # Standard runner, so free on public repos.
     runs-on: macos-26-intel
     timeout-minutes: 60
     defaults:

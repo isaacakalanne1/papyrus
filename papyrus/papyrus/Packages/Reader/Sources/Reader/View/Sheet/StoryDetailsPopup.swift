@@ -27,7 +27,6 @@ struct StoryDetailsPopup: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            // Header
             HStack {
                 Text("Story Details")
                     .font(.custom(fontName, size: 20))
@@ -40,7 +39,6 @@ struct StoryDetailsPopup: View {
                 }
             }
 
-            // Title section
             VStack(alignment: .leading, spacing: 8) {
                 Text("Title")
                     .font(.custom(fontName, size: 14))
@@ -72,7 +70,6 @@ struct StoryDetailsPopup: View {
                 )
             }
 
-            // Main character section
             VStack(alignment: .leading, spacing: 8) {
                 Text("Main Character")
                     .font(.custom(fontName, size: 14))
@@ -93,7 +90,6 @@ struct StoryDetailsPopup: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
 
-            // Perspective section
             VStack(alignment: .leading, spacing: 8) {
                 Text("Perspective")
                     .font(.custom(fontName, size: 14))
@@ -110,7 +106,6 @@ struct StoryDetailsPopup: View {
                     )
             }
 
-            // Setting details section with scrollview
             VStack(alignment: .leading, spacing: 8) {
                 Text("Story Details")
                     .font(.custom(fontName, size: 14))
