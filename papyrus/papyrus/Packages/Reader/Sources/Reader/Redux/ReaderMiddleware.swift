@@ -47,7 +47,7 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
     // MARK: - Story Creation Pipeline
 
     case let .generate(.chapter, story) where story.chapterSummaries.isEmpty:
-        return .generate(.chapterSummaries, story)
+        return .generate(.storyDetails, story)
 
     case let .generate(step, story):
         do {
@@ -63,7 +63,7 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
 
     case let .onGenerated(step, story):
         guard !state.deletedStoryIds.contains(story.id) else { return nil }
-        if let nextStep = step.next(for: story) {
+        if let nextStep = step.next {
             return .generate(nextStep, story)
         }
         return .saveStory(state.loadedStory(withId: story.id) ?? story)

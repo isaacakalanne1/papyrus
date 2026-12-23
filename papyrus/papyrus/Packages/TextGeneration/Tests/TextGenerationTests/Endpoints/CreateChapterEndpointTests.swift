@@ -57,20 +57,17 @@ class CreateChapterEndpointTests {
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
         #expect(json != nil)
 
-        // Verify basic structure
         #expect(json?["model"] as? String == "x-ai/grok-4.20")
 
         let messages = json?["messages"] as? [[String: Any]]
         #expect(messages?.count == 2)
 
-        // Verify system message
         let systemMessage = messages?[0]
         #expect(systemMessage?["role"] as? String == "system")
         let systemContent = systemMessage?["content"] as? String
         #expect(systemContent?.contains("acclaimed novelist") == true)
         #expect(systemContent?.contains("creative writing expert") == true)
 
-        // Verify user message (progressive disclosure path)
         let userMessage = messages?[1]
         #expect(userMessage?["role"] as? String == "user")
         let userContent = userMessage?["content"] as? String
@@ -92,7 +89,6 @@ class CreateChapterEndpointTests {
         let systemMessage = messages?[0]
         let systemContent = systemMessage?["content"] as? String
 
-        // Verify writing expertise references
         #expect(systemContent?.contains("George R.R. Martin") == true)
         #expect(systemContent?.contains("Toni Morrison") == true)
         #expect(systemContent?.contains("Neil Gaiman") == true)
@@ -114,7 +110,6 @@ class CreateChapterEndpointTests {
         let systemMessage = messages?[0]
         let systemContent = systemMessage?["content"] as? String
 
-        // Verify quality requirements in system message
         #expect(systemContent?.contains("immersive, professional-grade narrative prose") == true)
         #expect(systemContent?.contains("vivid language, emotional depth") == true)
         #expect(systemContent?.contains("tight plotting") == true)
@@ -157,7 +152,6 @@ class CreateChapterEndpointTests {
 
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
 
-        // Verify reasoning is included
         let reasoning = json?["reasoning"] as? [String: Any]
         #expect(reasoning != nil)
         #expect(reasoning?["max_tokens"] as? Int == 5000)
@@ -186,10 +180,8 @@ class CreateChapterEndpointTests {
         let story = Story(chapterSummaries: [ChapterSummary(chapterNumber: 1, summary: "The opening")])
         _ = CreateChapterEndpoint(story: story)
 
-        // This test verifies the response type is correctly defined
         let _: OpenRouterResponse.Type = CreateChapterEndpoint.Response.self
 
-        // Test passes if compilation succeeds
         #expect(true)
     }
 
@@ -198,13 +190,11 @@ class CreateChapterEndpointTests {
     @Test
     func body_progressiveDisclosure_doesNotIncludeStoryPremise() throws {
         let plotOutline = "The long plot outline"
-        let plotSummary = "The condensed 3-5 sentence logline"
         let chapterSummaries = [
             ChapterSummary(chapterNumber: 1, summary: "The opening"),
         ]
         let story = Story(
             plotOutline: plotOutline,
-            plotSummary: plotSummary,
             chapterSummaries: chapterSummaries
         )
         let endpoint = CreateChapterEndpoint(story: story)
@@ -219,7 +209,6 @@ class CreateChapterEndpointTests {
 
         #expect(userContent?.contains("Story Premise:") == false)
         #expect(userContent?.contains(plotOutline) == false)
-        #expect(userContent?.contains(plotSummary) == false)
     }
 
     @Test
@@ -243,7 +232,6 @@ class CreateChapterEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // currentChapterIndex = 1 (one written chapter), so we write Chapter 2
         #expect(userContent?.contains("Chapter 2 Summary: Chapter 2 summary") == true)
     }
 
@@ -254,7 +242,6 @@ class CreateChapterEndpointTests {
             ChapterSummary(chapterNumber: 2, summary: "The middle"),
         ]
         let story = Story(
-            plotSummary: "A tale of two cities",
             chapterSummaries: chapterSummaries
         )
         let endpoint = CreateChapterEndpoint(story: story)
@@ -267,7 +254,6 @@ class CreateChapterEndpointTests {
         let userMessage = messages?[1]
         let userContent = userMessage?["content"] as? String
 
-        // Structural markers
         #expect(userContent?.contains("[Context Provided]") == true)
         #expect(userContent?.contains("[Instructions]") == true)
         #expect(userContent?.contains("standalone masterpiece") == true)
@@ -287,7 +273,6 @@ class CreateChapterEndpointTests {
             ChapterSummary(chapterNumber: 5, summary: "Ch5 summary"),
             ChapterSummary(chapterNumber: 6, summary: "Ch6 summary"),
         ]
-        // 2 written chapters → writing Chapter 3; no other chapter's summary is included
         let story = Story(chapterSummaries: chapterSummaries, chapters: [chapter1, chapter2])
         let endpoint = CreateChapterEndpoint(story: story)
 

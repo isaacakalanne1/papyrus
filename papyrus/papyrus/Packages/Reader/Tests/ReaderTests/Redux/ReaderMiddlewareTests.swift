@@ -19,7 +19,7 @@ class ReaderMiddlewareTests {
     // MARK: - Story Creation Tests
 
     @Test(arguments: [
-        (StoryMode.story, StoryCreationStep.theme),
+        (StoryMode.story, StoryCreationStep.plotOutline),
         (.interactive, .openingParagraph),
     ])
     func createStory_generatesFirstStep(mode: StoryMode, step: StoryCreationStep) async {
@@ -97,23 +97,23 @@ class ReaderMiddlewareTests {
     }
 
     @Test
-    func generate_chapterWithoutSummaries_generatesSummariesInstead() async {
+    func generate_chapterWithoutSummaries_generatesStoryDetailsInstead() async {
         let environment = MockReaderEnvironment()
         let story = Story(chapterSummaries: [], title: "Legacy Story")
 
         let result = await readerMiddleware(ReaderState(), .generate(.chapter, story), environment)
 
         #expect(!environment.createChapterCalled)
-        #expect(result == .generate(.chapterSummaries, story))
+        #expect(result == .generate(.storyDetails, story))
     }
 
     @Test
     func onGenerated_withNextStep_generatesIt() async {
         let story = Story(title: "Test Story")
 
-        let result = await readerMiddleware(ReaderState(), .onGenerated(.theme, story), MockReaderEnvironment())
+        let result = await readerMiddleware(ReaderState(), .onGenerated(.plotOutline, story), MockReaderEnvironment())
 
-        #expect(result == .generate(.plotOutline, story))
+        #expect(result == .generate(.chapterBreakdown, story))
     }
 
     @Test

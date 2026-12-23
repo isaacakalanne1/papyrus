@@ -37,23 +37,17 @@
     struct StubTextGenerationRepository: TextGenerationRepositoryProtocol {
         static let numberOfChapters = 5
 
-        func createStoryTheme(story: Story) async throws -> Story { story }
         func createPlotOutline(story: Story) async throws -> Story { story }
-        func condensePlotOutline(story: Story) async throws -> Story { story }
         func createSequelPlotOutline(story: Story, previousStory _: Story) async throws -> Story { story }
         func createChapterBreakdown(story: Story) async throws -> Story { story }
 
-        func parseChapterSummaries(story originalStory: Story) async throws -> Story {
+        func getStoryDetails(story originalStory: Story) async throws -> Story {
             var story = originalStory
+            story.title = "A Stubbed Tale"
+            story.maxNumberOfChapters = Self.numberOfChapters
             story.chapterSummaries = (1 ... Self.numberOfChapters).map {
                 ChapterSummary(chapterNumber: $0, summary: "Summary of chapter \($0)")
             }
-            return story
-        }
-
-        func getStoryDetails(story originalStory: Story) async throws -> Story {
-            var story = originalStory
-            story.maxNumberOfChapters = Self.numberOfChapters
             return story
         }
 

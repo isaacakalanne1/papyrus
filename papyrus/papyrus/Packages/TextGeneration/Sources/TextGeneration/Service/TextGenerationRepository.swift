@@ -2,15 +2,12 @@ import Foundation
 import SDNetworkCore
 
 public protocol TextGenerationRepositoryProtocol: Sendable {
-    func createStoryTheme(story: Story) async throws -> Story
     func createPlotOutline(story: Story) async throws -> Story
-    func condensePlotOutline(story: Story) async throws -> Story
     func createSequelPlotOutline(story: Story, previousStory: Story) async throws -> Story
     func createChapterBreakdown(story: Story) async throws -> Story
     func getStoryDetails(story: Story) async throws -> Story
     func getChapterTitle(story: Story) async throws -> Story
     func createChapter(story: Story) async throws -> Story
-    func parseChapterSummaries(story: Story) async throws -> Story
     func generateParagraph(story: Story, sentenceCount: Int) async throws -> Story
 }
 
@@ -23,16 +20,8 @@ public struct TextGenerationRepository: TextGenerationRepositoryProtocol {
         self.networkCore = networkCore
     }
 
-    public func createStoryTheme(story: Story) async throws -> Story {
-        try await generate(CreateStoryThemeEndpoint(story: story))
-    }
-
     public func createPlotOutline(story: Story) async throws -> Story {
         try await generate(CreatePlotOutlineEndpoint(story: story))
-    }
-
-    public func condensePlotOutline(story: Story) async throws -> Story {
-        try await generate(CondensePlotOutlineEndpoint(story: story))
     }
 
     public func createSequelPlotOutline(story: Story, previousStory: Story) async throws -> Story {
@@ -53,10 +42,6 @@ public struct TextGenerationRepository: TextGenerationRepositoryProtocol {
 
     public func createChapter(story: Story) async throws -> Story {
         try await generate(CreateChapterEndpoint(story: story))
-    }
-
-    public func parseChapterSummaries(story: Story) async throws -> Story {
-        try await generate(ParseChapterSummariesEndpoint(story: story))
     }
 
     public func generateParagraph(story: Story, sentenceCount: Int) async throws -> Story {

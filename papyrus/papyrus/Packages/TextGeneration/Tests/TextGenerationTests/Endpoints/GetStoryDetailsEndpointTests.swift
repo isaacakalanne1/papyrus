@@ -56,27 +56,24 @@ class GetStoryDetailsEndpointTests {
         let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
         #expect(json != nil)
 
-        // Verify basic structure
         #expect(json?["model"] as? String == "x-ai/grok-4.20")
 
         let messages = json?["messages"] as? [[String: Any]]
         #expect(messages?.count == 2)
 
-        // Verify system message
         let systemMessage = messages?[0]
         #expect(systemMessage?["role"] as? String == "system")
         let systemContent = systemMessage?["content"] as? String
-        #expect(systemContent?.contains("story analysis expert") == true)
-        #expect(systemContent?.contains("Count the total number of chapters") == true)
-        #expect(systemContent?.contains("return only the integer number") == true)
+        #expect(systemContent?.contains("only valid JSON") == true)
 
-        // Verify user message
         let userMessage = messages?[1]
         #expect(userMessage?["role"] as? String == "user")
         let userContent = userMessage?["content"] as? String
         #expect(userContent?.contains(chaptersBreakdown) == true)
-        #expect(userContent?.contains("Chapter Breakdown:") == true)
-        #expect(userContent?.contains("ONLY the total number of chapters as an integer") == true)
+        #expect(userContent?.contains("\"title\"") == true)
+        #expect(userContent?.contains("\"chapters\"") == true)
+        #expect(userContent?.contains("\"chapterNumber\"") == true)
+        #expect(userContent?.contains("\"summary\"") == true)
     }
 
     @Test
@@ -96,57 +93,6 @@ class GetStoryDetailsEndpointTests {
         #expect(userContent?.contains(chaptersBreakdown) == true)
     }
 
-    @Test
-    func body_handlesEmptyChaptersBreakdown() throws {
-        let story = Story(chaptersBreakdown: "")
-        let endpoint = GetStoryDetailsEndpoint(story: story)
-
-        let bodyData = endpoint.body
-        #expect(bodyData != nil)
-
-        let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
-        let messages = json?["messages"] as? [[String: Any]]
-
-        #expect(messages?.count == 2)
-
-        let userMessage = messages?[1]
-        let userContent = userMessage?["content"] as? String
-        #expect(userContent?.contains("Chapter Breakdown:") == true)
-    }
-
-    @Test
-    func body_containsSpecificInstructions() throws {
-        let story = Story(chaptersBreakdown: "Test breakdown")
-        let endpoint = GetStoryDetailsEndpoint(story: story)
-
-        let bodyData = endpoint.body
-        #expect(bodyData != nil)
-
-        let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
-        let messages = json?["messages"] as? [[String: Any]]
-        let userMessage = messages?[1]
-        let userContent = userMessage?["content"] as? String
-
-        // Verify specific instructions for integer-only response
-        #expect(userContent?.contains("return ONLY the total number") == true)
-        #expect(userContent?.contains("as an integer") == true)
-        #expect(userContent?.contains("(e.g., just \"12\" or \"15\")") == true)
-    }
-
-    @Test
-    func body_doesNotIncludeReasoning() throws {
-        let story = Story(chaptersBreakdown: "Test breakdown")
-        let endpoint = GetStoryDetailsEndpoint(story: story)
-
-        let bodyData = endpoint.body
-        #expect(bodyData != nil)
-
-        let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
-
-        // Verify reasoning is not included (nil should not appear in JSON)
-        #expect(json?["reasoning"] == nil)
-    }
-
     // MARK: - Response Type Tests
 
     @Test
@@ -154,10 +100,8 @@ class GetStoryDetailsEndpointTests {
         let story = Story()
         _ = GetStoryDetailsEndpoint(story: story)
 
-        // This test verifies the response type is correctly defined
         let _: OpenRouterResponse.Type = GetStoryDetailsEndpoint.Response.self
 
-        // Test passes if compilation succeeds
         #expect(true)
     }
 }
