@@ -5,59 +5,52 @@
 //  Created by Isaac Akalanne on 04/10/2025.
 //
 
-import Combine
-import Foundation
 import Settings
-import StoreKit
 
 public protocol SubscriptionEnvironmentProtocol: Sendable {
-    func fetchSubscriptionProduct() async throws -> Product
-    func purchaseSubscription() async throws
-    func restorePurchases() async throws
-    func checkSubscriptionStatus() async throws -> Bool
+    func loadProduct() async throws -> SubscriptionProduct
+    func purchaseSubscription() async throws -> PurchaseOutcome
+    func checkSubscriptionStatus() async -> Bool
     func loadSubscriptionOnInit() async
 }
 
-public class SubscriptionEnvironment: SubscriptionEnvironmentProtocol, @unchecked Sendable {
-    private let repository: SubscriptionRepositoryProtocol
+public struct SubscriptionEnvironment: SubscriptionEnvironmentProtocol {
+    private let service: SubscriptionServiceProtocol
     private let settingsEnvironment: SettingsEnvironmentProtocol
 
     public init(
-        repository: SubscriptionRepositoryProtocol = SubscriptionRepository(),
+        service: SubscriptionServiceProtocol = SubscriptionService(),
         settingsEnvironment: SettingsEnvironmentProtocol
     ) {
-        self.repository = repository
+        self.service = service
         self.settingsEnvironment = settingsEnvironment
     }
 
-    public func fetchSubscriptionProduct() async throws -> Product {
-        return try await repository.fetchSubscriptionProduct()
+    public func loadProduct() async throws -> SubscriptionProduct {
+        try await service.loadProduct()
     }
 
-    public func purchaseSubscription() async throws {
-        _ = try await repository.purchaseSubscription()
-        await updateSubscriptionStatusInSettings()
+    public func purchaseSubscription() async throws -> PurchaseOutcome {
+        let outcome = try await service.purchase()
+        if outcome == .purchased {
+            await saveInSettings(isSubscribed: true)
+        }
+        return outcome
     }
 
-    public func restorePurchases() async throws {
-        try await repository.restorePurchases()
-        await updateSubscriptionStatusInSettings()
-    }
-
-    public func checkSubscriptionStatus() async throws -> Bool {
-        let isSubscribed = await repository.isSubscribed()
-        await updateSubscriptionStatusInSettings()
+    public func checkSubscriptionStatus() async -> Bool {
+        let isSubscribed = await service.isSubscribed()
+        await saveInSettings(isSubscribed: isSubscribed)
         return isSubscribed
     }
 
     public func loadSubscriptionOnInit() async {
-        await updateSubscriptionStatusInSettings()
-        await repository.startTransactionListener()
+        _ = await checkSubscriptionStatus()
+        await service.startTransactionListener()
     }
 
-    private func updateSubscriptionStatusInSettings() async {
+    private func saveInSettings(isSubscribed: Bool) async {
         do {
-            let isSubscribed = await repository.isSubscribed()
             var settings = try await settingsEnvironment.loadSettings()
             settings.isSubscribed = isSubscribed
             try await settingsEnvironment.saveSettings(settings)

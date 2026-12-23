@@ -17,8 +17,7 @@ public struct SubscriptionRootView: View {
             initial: SubscriptionState(),
             reducer: subscriptionReducer,
             environment: environment,
-            middleware: subscriptionMiddleware,
-            subscriber: subscriptionSubscriber
+            middleware: subscriptionMiddleware
         ))
         self.fontName = fontName
     }

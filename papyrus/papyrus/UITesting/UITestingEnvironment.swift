@@ -9,13 +9,9 @@
     import Foundation
     import Reader
     import Settings
-    import StoreKit
     import Subscription
     import TextGeneration
 
-    /// UI-testing mode, enabled by launching the app with `-uiTesting`.
-    /// Swaps every network- or disk-backed dependency for an in-memory stub, so UI tests
-    /// never call Firebase, OpenRouter or the App Store and always start from a clean state.
     enum UITesting {
         static let launchArgument = "-uiTesting"
 
@@ -26,7 +22,7 @@
         static func makeReaderEnvironment() -> ReaderEnvironmentProtocol {
             let settingsEnvironment = SettingsEnvironment(dataStore: InMemorySettingsDataStore())
             let subscriptionEnvironment = SubscriptionEnvironment(
-                repository: SubscriptionRepository(service: StubSubscriptionService()),
+                service: StubSubscriptionService(),
                 settingsEnvironment: settingsEnvironment
             )
             return ReaderEnvironment(
@@ -38,7 +34,6 @@
         }
     }
 
-    /// Returns canned AI output instantly.
     struct StubTextGenerationRepository: TextGenerationRepositoryProtocol {
         static let numberOfChapters = 5
 
@@ -90,12 +85,10 @@
         }
     }
 
-    /// Never subscribed and has no products, so the subscription gate is always hit.
     struct StubSubscriptionService: SubscriptionServiceProtocol {
-        func fetchProducts() async throws -> [Product] { throw SubscriptionError.productNotFound }
-        func purchase(product _: Product) async throws -> Transaction { throw SubscriptionError.purchaseFailed }
-        func restorePurchases() async throws -> [Transaction] { [] }
-        func checkSubscriptionStatus() async -> Bool { false }
+        func loadProduct() async throws -> SubscriptionProduct { throw SubscriptionError.productNotFound }
+        func purchase() async throws -> PurchaseOutcome { .cancelled }
+        func isSubscribed() async -> Bool { false }
         func startTransactionListener() async {}
     }
 
