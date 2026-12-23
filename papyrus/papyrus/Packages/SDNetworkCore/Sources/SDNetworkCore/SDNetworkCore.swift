@@ -68,17 +68,14 @@ public final class SDNetworkCore: SDNetworkCoreProtocol {
 
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
-        request.timeoutInterval = 1200 // 20 minutes for long AI operations
+        request.timeoutInterval = 1200
 
-        // Add headers
         for (key, value) in endpoint.headers {
             request.setValue(value, forHTTPHeaderField: key)
         }
 
-        // Add API key
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
 
-        // Add body if present
         request.httpBody = endpoint.body
 
         return request

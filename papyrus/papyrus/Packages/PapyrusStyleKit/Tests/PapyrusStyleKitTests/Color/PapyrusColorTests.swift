@@ -31,13 +31,8 @@ class PapyrusColorTests {
         let color = colorCase.color(in: scheme)
         let expectedColor = Color(red: expectedRed, green: expectedGreen, blue: expectedBlue)
 
-        // Since direct Color comparison isn't straightforward in SwiftUI,
-        // we verify the color was created with the expected components
-        // by checking that the computed property returns a non-nil Color
         #expect(color != Color.clear)
 
-        // Verify the color matches the expected construction
-        // Note: This tests that the color property returns the expected Color initialization
         let actualColorDescription = String(describing: color)
         let expectedColorDescription = String(describing: expectedColor)
         #expect(actualColorDescription == expectedColorDescription)
@@ -48,7 +43,6 @@ class PapyrusColorTests {
     @Test
     func papyrusColor_borderAndButtonGradientBottomConsistency() {
         let scheme = PapyrusColorScheme.parchment
-        // Verify that border and buttonGradientBottom use the same color values
         let borderColor = PapyrusColor.borderPrimary.color(in: scheme)
         let buttonBottomColor = PapyrusColor.buttonGradientBottom.color(in: scheme)
 
@@ -63,16 +57,12 @@ class PapyrusColorTests {
     @Test
     func papyrusColor_backgroundColors() {
         let scheme = PapyrusColorScheme.parchment
-        // Test background colors are lighter (higher RGB values)
         let backgroundColor = PapyrusColor.background
         let backgroundSecondaryColor = PapyrusColor.backgroundSecondary
 
-        // Both should return valid colors
         #expect(backgroundColor.color(in: scheme) != Color.clear)
         #expect(backgroundSecondaryColor.color(in: scheme) != Color.clear)
 
-        // Background colors should be in the light range (all components > 0.8)
-        // This is a semantic test based on the actual values
         let bgComponents = (red: 0.98, green: 0.95, blue: 0.89)
         let bgSecComponents = (red: 0.96, green: 0.92, blue: 0.84)
 
@@ -88,15 +78,12 @@ class PapyrusColorTests {
     @Test
     func papyrusColor_textColors() {
         let scheme = PapyrusColorScheme.parchment
-        // Test text colors are darker (lower RGB values)
         let textPrimary = PapyrusColor.textPrimary
         let textSecondary = PapyrusColor.textSecondary
 
-        // Both should return valid colors
         #expect(textPrimary.color(in: scheme) != Color.clear)
         #expect(textSecondary.color(in: scheme) != Color.clear)
 
-        // Text colors should be in the dark range (all components < 0.6)
         let textPrimaryComponents = (red: 0.3, green: 0.25, blue: 0.2)
         let textSecondaryComponents = (red: 0.5, green: 0.45, blue: 0.4)
 
@@ -114,14 +101,12 @@ class PapyrusColorTests {
     @Test
     func papyrusColor_colorPropertyConsistency() {
         let scheme = PapyrusColorScheme.parchment
-        // Test that calling .color multiple times returns consistent results
         let testColor = PapyrusColor.accent
 
         let color1 = testColor.color(in: scheme)
         let color2 = testColor.color(in: scheme)
         let color3 = testColor.color(in: scheme)
 
-        // All calls should return the same color description
         let description1 = String(describing: color1)
         let description2 = String(describing: color2)
         let description3 = String(describing: color3)
@@ -134,7 +119,6 @@ class PapyrusColorTests {
 
     @Test
     func papyrusColor_sendableConformance() async {
-        // Test that PapyrusColor can be safely passed across concurrency boundaries
         let colorCase = PapyrusColor.accent
 
         let result = await withCheckedContinuation { continuation in
@@ -150,7 +134,6 @@ class PapyrusColorTests {
 
     @Test
     func papyrusColor_allColorsInValidRange() {
-        // All RGB components should be between 0.0 and 1.0
         let componentRanges: [(PapyrusColor, red: Double, green: Double, blue: Double)] = [
             (.background, 0.98, 0.95, 0.89),
             (.backgroundSecondary, 0.96, 0.92, 0.84),
@@ -179,7 +162,6 @@ class PapyrusColorTests {
     func papyrusColorScheme_allCasesHaveSchemes() {
         for name in PapyrusColorSchemeName.allCases {
             let scheme = name.scheme
-            // Verify scheme has valid (non-clear) colors
             #expect(scheme.background != Color.clear)
             #expect(scheme.textPrimary != Color.clear)
             #expect(scheme.accent != Color.clear)

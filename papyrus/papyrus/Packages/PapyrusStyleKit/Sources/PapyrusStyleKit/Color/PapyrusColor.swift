@@ -8,28 +8,22 @@
 import SwiftUI
 
 public enum PapyrusColor: String, CaseIterable, Sendable {
-    /// Background
     case background
     case backgroundSecondary
     case buttonGradientTop
     case buttonGradientBottom
 
-    /// Border
     case borderPrimary
     case borderSecondary
 
-    /// Accent
     case accent
 
-    /// Text
     case textPrimary
     case textSecondary
 
-    /// Icon
     case iconPrimary
     case iconSecondary
 
-    /// Error
     case error
 
     public func color(in scheme: PapyrusColorScheme) -> Color {

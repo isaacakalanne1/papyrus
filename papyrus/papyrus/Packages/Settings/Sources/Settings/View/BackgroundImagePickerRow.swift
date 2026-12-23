@@ -104,7 +104,6 @@ struct BackgroundImagePickerRow: View {
             }
             .buttonStyle(PlainButtonStyle())
 
-            // Delete button (top-right)
             Button {
                 deletingId = entry.id
                 isDeleteDialogPresented = true

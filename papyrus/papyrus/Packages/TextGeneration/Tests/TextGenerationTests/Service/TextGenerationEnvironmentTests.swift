@@ -18,7 +18,6 @@ class TextGenerationEnvironmentTests {
     func initialization_withDefaultRepository() {
         _ = TextGenerationEnvironment()
 
-        // Test passes if initialization succeeds without error
         #expect(true)
     }
 
@@ -27,7 +26,6 @@ class TextGenerationEnvironmentTests {
         let mockRepository = MockTextGenerationRepository()
         _ = TextGenerationEnvironment(repository: mockRepository)
 
-        // Test passes if initialization succeeds without error
         #expect(true)
     }
 
@@ -286,7 +284,6 @@ class TextGenerationEnvironmentTests {
         let story = Story(mainCharacter: "Hero", setting: "World")
         let previousStory = Story(mainCharacter: "Old Hero", setting: "Old World")
 
-        // Configure return values to avoid errors
         mockRepository.createPlotOutlineReturnValue = story
         mockRepository.createSequelPlotOutlineReturnValue = story
         mockRepository.createChapterBreakdownReturnValue = story
@@ -294,7 +291,6 @@ class TextGenerationEnvironmentTests {
         mockRepository.getChapterTitleReturnValue = story
         mockRepository.createChapterReturnValue = story
 
-        // Call each method multiple times
         _ = try await environment.createPlotOutline(story: story)
         _ = try await environment.createPlotOutline(story: story)
 
@@ -313,7 +309,6 @@ class TextGenerationEnvironmentTests {
 
         _ = try await environment.createChapter(story: story)
 
-        // Verify call counts
         #expect(mockRepository.createPlotOutlineCallCount == 2)
         #expect(mockRepository.createSequelPlotOutlineCallCount == 1)
         #expect(mockRepository.createChapterBreakdownCallCount == 3)
@@ -329,18 +324,15 @@ class TextGenerationEnvironmentTests {
 
         let story = Story()
 
-        // Configure and call methods
         mockRepository.createPlotOutlineReturnValue = story
         mockRepository.createPlotOutlineError = TextGenerationTestError("Test error")
         _ = try? await environment.createPlotOutline(story: story)
 
-        // Verify state before reset
         #expect(mockRepository.createPlotOutlineCalled == true)
         #expect(mockRepository.createPlotOutlineCallCount == 1)
         #expect(mockRepository.createPlotOutlineReturnValue != nil)
         #expect(mockRepository.createPlotOutlineError != nil)
 
-        // Reset and verify clean state
         mockRepository.reset()
 
         #expect(mockRepository.createPlotOutlineCalled == false)

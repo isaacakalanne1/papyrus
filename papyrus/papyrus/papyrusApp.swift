@@ -44,13 +44,10 @@ struct papyrusApp: App {
             }
         #endif
 
-        // Create settings environment
         settingsEnvironment = SettingsEnvironment()
 
-        // Create subscription environment
         subscriptionEnvironment = SubscriptionEnvironment(settingsEnvironment: settingsEnvironment)
 
-        // Create text generation and reader environments
         let textGenerationEnvironment = TextGenerationEnvironment()
         environment = ReaderEnvironment(
             textGenerationEnvironment: textGenerationEnvironment,

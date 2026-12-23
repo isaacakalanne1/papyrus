@@ -55,7 +55,7 @@ class SettingsEnvironmentTests {
         }
 
         #expect(mockDataStore.loadSettingsCalled)
-        #expect(environment.settingsSubject.value == nil) // Should remain unchanged
+        #expect(environment.settingsSubject.value == nil)
     }
 
     @Test(arguments: [
@@ -122,7 +122,6 @@ class SettingsEnvironmentTests {
 
         #expect(mockDataStore.saveSettingsCalled)
         #expect(mockDataStore.saveSettingsCalledWith == settingsToSave)
-        // Subject should not be updated on error
         #expect(environment.settingsSubject.value == nil)
     }
 
@@ -167,11 +166,9 @@ class SettingsEnvironmentTests {
                 receivedValues.append(value)
             }
 
-        // Initial value
         #expect(receivedValues.count == 1)
         #expect(receivedValues[0] == nil)
 
-        // Load settings
         let loadedSettings = SettingsState(selectedTextSize: .large, isSubscribed: true)
         mockDataStore.loadSettingsReturnValue = loadedSettings
         _ = try await environment.loadSettings()
@@ -179,7 +176,6 @@ class SettingsEnvironmentTests {
         #expect(receivedValues.count == 2)
         #expect(receivedValues[1] == loadedSettings)
 
-        // Save settings
         let savedSettings = SettingsState(selectedTextSize: .small, isSubscribed: false)
         try await environment.saveSettings(savedSettings)
 
@@ -196,7 +192,6 @@ class SettingsEnvironmentTests {
         let mockDataStore = MockSettingsDataStore()
         let environment = SettingsEnvironment(dataStore: mockDataStore)
 
-        // Load settings
         let initialSettings = SettingsState(selectedTextSize: .medium, isSubscribed: false)
         mockDataStore.loadSettingsReturnValue = initialSettings
 
@@ -204,7 +199,6 @@ class SettingsEnvironmentTests {
         #expect(loadedSettings == initialSettings)
         #expect(environment.settingsSubject.value == initialSettings)
 
-        // Modify and save settings
         let modifiedSettings = SettingsState(selectedTextSize: .extraLarge, isSubscribed: true)
         try await environment.saveSettings(modifiedSettings)
 
@@ -234,7 +228,6 @@ class SettingsEnvironmentTests {
         #expect(mockDataStore.saveSettingsCallHistory[1] == settings2)
         #expect(mockDataStore.saveSettingsCallHistory[2] == settings3)
 
-        // Subject should have the latest value
         #expect(environment.settingsSubject.value == settings3)
     }
 
@@ -244,7 +237,6 @@ class SettingsEnvironmentTests {
     func environment_defaultDataStore() {
         let environment = SettingsEnvironment()
 
-        // Should create with default data store (not testable in detail, but verify it's created)
         #expect(environment.settingsSubject.value == nil)
     }
 
@@ -255,7 +247,6 @@ class SettingsEnvironmentTests {
         let mockDataStore = MockSettingsDataStore()
         let environment = SettingsEnvironment(dataStore: mockDataStore)
 
-        // First, attempt to load (fails)
         mockDataStore.loadSettingsError = SettingsTestError("Load failed")
 
         await #expect(throws: SettingsTestError.self) {
@@ -264,8 +255,7 @@ class SettingsEnvironmentTests {
 
         #expect(environment.settingsSubject.value == nil)
 
-        // Then, save successfully
-        mockDataStore.loadSettingsError = nil // Clear error
+        mockDataStore.loadSettingsError = nil
         let settingsToSave = SettingsState(selectedTextSize: .medium, isSubscribed: true)
 
         try await environment.saveSettings(settingsToSave)
@@ -279,7 +269,6 @@ class SettingsEnvironmentTests {
         let mockDataStore = MockSettingsDataStore()
         let environment = SettingsEnvironment(dataStore: mockDataStore)
 
-        // First, attempt to save (fails)
         let settingsToSave = SettingsState(selectedTextSize: .large, isSubscribed: false)
         mockDataStore.saveSettingsError = SettingsTestError("Save failed")
 
@@ -289,8 +278,7 @@ class SettingsEnvironmentTests {
 
         #expect(environment.settingsSubject.value == nil)
 
-        // Then, load successfully
-        mockDataStore.saveSettingsError = nil // Clear error
+        mockDataStore.saveSettingsError = nil
         let loadedSettings = SettingsState(selectedTextSize: .small, isSubscribed: true)
         mockDataStore.loadSettingsReturnValue = loadedSettings
 
@@ -312,7 +300,6 @@ class SettingsEnvironmentTests {
 
         mockDataStore.loadSettingsReturnValue = loadSettings
 
-        // Execute load and save concurrently
         let loadResult = try await environment.loadSettings()
         try await environment.saveSettings(saveSettings)
 
@@ -320,8 +307,6 @@ class SettingsEnvironmentTests {
         #expect(mockDataStore.saveSettingsCalled)
         #expect(mockDataStore.saveSettingsCalledWith == saveSettings)
 
-        // The final subject value depends on which operation completed last
-        // Both operations should have executed successfully
         #expect(environment.settingsSubject.value != nil)
     }
 }

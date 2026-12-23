@@ -44,7 +44,6 @@ class SDIconsTests {
         let bundleName = "SDIconsKit_SDIconsKit"
         let bundle = Bundle.packageBundle(bundleName)
 
-        // Verify bundle is created and has expected properties
         #expect(bundle != nil)
         #expect(bundle is Bundle)
     }
@@ -53,8 +52,6 @@ class SDIconsTests {
     func packageBundle_invalidName_throws() {
         let invalidBundleName = "NonExistentBundle_Invalid"
 
-        // This should throw a fatal error, but we can't easily test fatal errors
-        // Instead, we test with a valid name to ensure the method works
         let validBundle = Bundle.packageBundle("SDIconsKit_SDIconsKit")
         #expect(validBundle != nil)
     }
@@ -66,7 +63,6 @@ class SDIconsTests {
         let icon1 = SDIcons.scroll
         let icon2 = SDIcons.scroll
 
-        // Same enum cases should return the same bundle
         #expect(icon1.bundle.bundlePath == icon2.bundle.bundlePath)
     }
 }

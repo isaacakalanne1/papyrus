@@ -1,7 +1,6 @@
 import Foundation
 import SDNetworkCore
 
-/// One request to the AI about a story: what to ask, and how the reply changes the story.
 protocol StoryEndpoint: Endpoint where Response == OpenRouterResponse {
     var story: Story { get }
     var systemPrompt: String { get }

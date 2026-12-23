@@ -6,9 +6,6 @@
 import PapyrusStyleKit
 import SwiftUI
 
-/// Displayed in place of the loading indicator when chapter generation fails.
-/// Mirrors the visual language of `ChapterWritingLoadingView` and `LoadingView`:
-/// same background treatment, Georgia serif type, and PapyrusColor tokens.
 struct GenerationErrorView: View {
     let onRetry: () -> Void
     let onDismiss: () -> Void
@@ -25,8 +22,6 @@ struct GenerationErrorView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 16) {
-                // Error icon — uses PapyrusColor.error on a parchment circle,
-                // matching the circle treatment in LoadingView.
                 ZStack {
                     Circle()
                         .fill(
@@ -69,15 +64,12 @@ struct GenerationErrorView: View {
             .padding(.top, 16)
             .padding(.bottom, 14)
 
-            // Divider
             Rectangle()
                 .fill(PapyrusColor.iconPrimary.color(in: colorScheme).opacity(0.12))
                 .frame(height: 0.5)
                 .padding(.horizontal, 20)
 
-            // Action row
             HStack(spacing: 0) {
-                // Dismiss
                 Button(action: onDismiss) {
                     Text("Dismiss")
                         .font(.custom(fontName, size: 14))
@@ -86,13 +78,11 @@ struct GenerationErrorView: View {
                         .padding(.vertical, 12)
                 }
 
-                // Vertical separator between buttons
                 Rectangle()
                     .fill(PapyrusColor.iconPrimary.color(in: colorScheme).opacity(0.12))
                     .frame(width: 0.5, height: 44)
                     .padding(.vertical, 8)
 
-                // Try Again — the primary action
                 Button(action: onRetry) {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.counterclockwise")

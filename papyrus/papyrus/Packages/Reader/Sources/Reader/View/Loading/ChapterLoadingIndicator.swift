@@ -20,7 +20,6 @@ struct ChapterLoadingIndicator: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            // Divider line with a central icon
             HStack {
                 Rectangle()
                     .fill(

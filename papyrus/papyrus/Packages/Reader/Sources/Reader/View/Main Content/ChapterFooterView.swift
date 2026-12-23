@@ -6,7 +6,6 @@
 import SwiftUI
 import TextGeneration
 
-/// Sits below the chapter text and shows what the reader can do next.
 struct ChapterFooterView: View {
     let story: Story
     @EnvironmentObject var store: ReaderStore

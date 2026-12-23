@@ -73,13 +73,11 @@ struct MenuButtonTypeTests {
     func menuButtonTypeConsistency() {
         let scheme = PapyrusColorScheme.parchment
 
-        // Test that menu and settings buttons have the same size and frame size
         #expect(MenuButtonType.menu.size == MenuButtonType.settings.size)
         #expect(MenuButtonType.menu.frameSize == MenuButtonType.settings.frameSize)
         #expect(MenuButtonType.menu.weight == MenuButtonType.settings.weight)
         #expect(MenuButtonType.menu.color(in: scheme) == MenuButtonType.settings.color(in: scheme))
 
-        // Test that previous and next buttons have the same size and frame size
         #expect(MenuButtonType.previous.size == MenuButtonType.next.size)
         #expect(MenuButtonType.previous.frameSize == MenuButtonType.next.frameSize)
         #expect(MenuButtonType.previous.weight == MenuButtonType.next.weight)

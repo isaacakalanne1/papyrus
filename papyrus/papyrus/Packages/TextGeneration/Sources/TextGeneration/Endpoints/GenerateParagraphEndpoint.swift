@@ -42,7 +42,6 @@ struct GenerateParagraphEndpoint: StoryEndpoint {
         return prompt
     }
 
-    /// The player's action has already added an empty chapter for this paragraph to fill.
     func apply(_ reply: String, to story: inout Story) {
         if story.chapters.isEmpty {
             story.chapters.append(Chapter(content: reply))

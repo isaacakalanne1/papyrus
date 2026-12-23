@@ -6,11 +6,6 @@
 import SwiftUI
 import UIKit
 
-/// Observes the enclosing UIScrollView's contentOffset via KVO and restores
-/// a saved offset when the story changes. Uses UIKit directly because:
-/// - SwiftUI's onPreferenceChange stops firing during scroll in iOS 17+
-/// - SwiftUI's scrollTo anchor API uses a different coordinate system than
-///   UIScrollView.contentOffset, causing safe-area mismatches on restoration
 struct ScrollOffsetObserverView: UIViewRepresentable {
     let onOffsetChange: (CGFloat) -> Void
     let restoreOffset: CGFloat
@@ -41,7 +36,6 @@ struct ScrollOffsetObserverView: UIViewRepresentable {
             }
         }
 
-        // Restore only when a story is first shown, so saving the offset mid-scroll never moves the page.
         if coordinator.restoredStoryId != storyId {
             coordinator.restoredStoryId = storyId
             guard restoreOffset > 0 else { return }

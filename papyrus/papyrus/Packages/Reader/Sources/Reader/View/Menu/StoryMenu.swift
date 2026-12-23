@@ -22,10 +22,8 @@ struct StoryMenu: View {
 
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                // Menu header
                 MenuMainHeader("Your Stories", fontName: store.state.settingsState.selectedFontName)
 
-                // Story list
                 if !store.state.loadedStories.isEmpty {
                     List {
                         ForEach(store.state.loadedStories, id: \.id) { story in
@@ -47,7 +45,6 @@ struct StoryMenu: View {
                     NoStoriesView(fontName: store.state.settingsState.selectedFontName)
                 }
 
-                // Create Story button at the bottom
                 PrimaryButton(isLoading: store.state.isLoading, fontName: store.state.settingsState.selectedFontName) {
                     withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
                         store.dispatch(.setShowStoryForm(true))
@@ -117,13 +114,10 @@ struct StoryMenu: View {
 
         switch menuStatus {
         case .storyOpen:
-            // Menu is open, allow closing gesture
             return min(0, dragOffset)
         case .settingsOpen:
-            // Settings is open, keep menu offscreen
             return -280
         case .closed:
-            // Both closed, only respond to positive drag (opening gesture)
             return -280 + max(0, dragOffset)
         }
     }

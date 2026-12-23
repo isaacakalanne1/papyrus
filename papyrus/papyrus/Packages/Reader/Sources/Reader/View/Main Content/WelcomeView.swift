@@ -20,7 +20,6 @@ struct WelcomeView: View {
 
     var body: some View {
         ZStack {
-            // Bottom content (New Story button)
             VStack {
                 Spacer()
 
@@ -34,7 +33,6 @@ struct WelcomeView: View {
 
                 Spacer()
 
-                // Initial "New Story" button
                 PrimaryButton(isLoading: store.state.isLoading, fontName: store.state.settingsState.selectedFontName) {
                     withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
                         store.dispatch(.setShowStoryForm(true))

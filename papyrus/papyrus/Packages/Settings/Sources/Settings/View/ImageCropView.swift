@@ -3,13 +3,8 @@ import UIKit
 
 // MARK: - UIKit gesture layer
 
-/// Transparent overlay that uses UIKit recognizers so pinch + pan fire simultaneously.
 private struct CropGestureLayer: UIViewRepresentable {
-    /// Called continuously while any gesture is active.
-    /// scaleSinceStart: multiplier relative to the moment gestures began (1.0 = no change yet).
-    /// offsetSinceStart: translation delta in points since gestures began.
     var onChanged: (CGFloat, CGSize) -> Void
-    /// Called once when the last active gesture ends.
     var onEnded: (CGFloat, CGSize) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -40,7 +35,6 @@ private struct CropGestureLayer: UIViewRepresentable {
     }
 
     func updateUIView(_: UIView, context: Context) {
-        // Keep closures current without recreating the view.
         context.coordinator.onChanged = onChanged
         context.coordinator.onEnded = onEnded
     }
@@ -52,7 +46,6 @@ private struct CropGestureLayer: UIViewRepresentable {
         private var pinchActive = false
         private var panActive = false
 
-        // Both accumulate from the moment each gesture began and are reported together.
         private var currentScale: CGFloat = 1.0
         private var currentOffset: CGSize = .zero
 
@@ -63,7 +56,6 @@ private struct CropGestureLayer: UIViewRepresentable {
             self.onEnded = onEnded
         }
 
-        // Allow pinch and pan to fire at the same time.
         func gestureRecognizer(
             _: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer
@@ -74,7 +66,6 @@ private struct CropGestureLayer: UIViewRepresentable {
             case .began:
                 pinchActive = true
             case .changed:
-                // r.scale is relative to where the pinch started — use directly.
                 currentScale = r.scale
                 onChanged(currentScale, currentOffset)
             case .ended, .cancelled, .failed:
@@ -114,11 +105,9 @@ struct ImageCropView: View {
     @Binding var isPresented: Bool
     let onConfirm: (Data) -> Void
 
-    // Committed state (updated only on gesture end).
     @State private var scale: CGFloat = 1.0
     @State private var offset: CGSize = .zero
 
-    // Live gesture deltas (reset to identity after each gesture group ends).
     @State private var gestureScale: CGFloat = 1.0
     @State private var gestureOffset: CGSize = .zero
 
@@ -172,7 +161,6 @@ struct ImageCropView: View {
                 let dimX = (size.width - crop.width) / 2
                 let dimY = (size.height - crop.height) / 2
 
-                // Resolved live display values.
                 let displayScale = scale * gestureScale
                 let displayOffset = clampedOffset(
                     CGSize(
@@ -186,7 +174,6 @@ struct ImageCropView: View {
                 ZStack {
                     Color.black.ignoresSafeArea()
 
-                    // Image — hit testing disabled; the gesture layer handles touches.
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFit()
@@ -194,7 +181,6 @@ struct ImageCropView: View {
                         .offset(x: displayOffset.width, y: displayOffset.height)
                         .allowsHitTesting(false)
 
-                    // Dim areas outside the crop frame.
                     if dimX > 0 {
                         HStack(spacing: 0) {
                             Color.black.opacity(0.55).frame(width: dimX)
@@ -212,13 +198,11 @@ struct ImageCropView: View {
                         .allowsHitTesting(false)
                     }
 
-                    // Crop frame border.
                     Rectangle()
                         .stroke(Color.white.opacity(0.8), lineWidth: 1.5)
                         .frame(width: crop.width, height: crop.height)
                         .allowsHitTesting(false)
 
-                    // UIKit gesture layer — on top so it receives all touches.
                     CropGestureLayer(
                         onChanged: { scaleDelta, offsetDelta in
                             gestureScale = scaleDelta

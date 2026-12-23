@@ -11,8 +11,6 @@ concurrency:
 jobs:
   test:
     name: Run UI tests
-    # Intel pool: the arm64 macos-26 pool often fails to acquire a runner within 15 minutes.
-    # Standard runner, so free on public repos.
     runs-on: macos-26-intel
     timeout-minutes: 60
     defaults:
@@ -41,8 +39,6 @@ jobs:
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             CODE_SIGNING_ALLOWED=NO
 
-      # After the build, so the two don't compete for CPU: the test runner gives up on a simulator
-      # that is still starting ("Timed out waiting for AX loaded notification").
       - name: Boot the simulator
         run: xcrun simctl bootstatus "$SIMULATOR_ID" -b
 
@@ -62,7 +58,6 @@ jobs:
               CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/ui-tests.log"
           }
           run_tests && exit 0
-          # Start again only if the runner never got going. A failing test still fails the job.
           if grep -q "Test Case .* started" "$RUNNER_TEMP/ui-tests.log"; then exit 1; fi
           echo "::warning::No test started, so running the UI tests once more."
           run_tests

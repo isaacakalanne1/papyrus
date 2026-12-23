@@ -10,7 +10,6 @@ import SwiftUI
 struct MenuGestureHandler: ViewModifier {
     @EnvironmentObject var store: ReaderStore
 
-    // Configuration
     let openThreshold: CGFloat
     let closeThreshold: CGFloat
     let isForClosing: Bool
@@ -54,34 +53,27 @@ struct MenuGestureHandler: ViewModifier {
         let menuStatus = store.state.menuStatus
 
         if isForClosing {
-            // Close menu if dragged enough to the left
             if menuStatus == .storyOpen, dragOffset < -closeThreshold {
                 withAnimation(.easeInOut(duration: 0.3)) {
                     store.dispatch(.setMenuStatus(.closed))
                 }
-            }
-            // Close settings if dragged enough to the right
-            else if menuStatus == .settingsOpen, dragOffset > closeThreshold {
+            } else if menuStatus == .settingsOpen, dragOffset > closeThreshold {
                 withAnimation(.easeInOut(duration: 0.3)) {
                     store.dispatch(.setMenuStatus(.closed))
                 }
             }
         } else {
-            // Open menu if dragged enough from left
             if menuStatus == .closed, dragOffset > openThreshold {
                 withAnimation(.easeInOut(duration: 0.3)) {
                     store.dispatch(.setMenuStatus(.storyOpen))
                 }
-            }
-            // Open settings if dragged enough from right
-            else if menuStatus == .closed, dragOffset < -openThreshold {
+            } else if menuStatus == .closed, dragOffset < -openThreshold {
                 withAnimation(.easeInOut(duration: 0.3)) {
                     store.dispatch(.setMenuStatus(.settingsOpen))
                 }
             }
         }
 
-        // Reset offsets always
         withAnimation(.easeInOut(duration: 0.3)) {
             store.dispatch(.setDragOffset(0))
         }

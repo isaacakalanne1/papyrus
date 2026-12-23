@@ -7,7 +7,6 @@ import PapyrusStyleKit
 import SwiftUI
 import UIKit
 
-/// The user's background image, dimmed so text stays readable, or the theme's gradient without one.
 struct ReadingBackground: View {
     let context: BackgroundImageContext
     var gradientSafeAreaEdges: Edge.Set = []
@@ -39,7 +38,6 @@ struct ReadingBackground: View {
 }
 
 extension PapyrusColorScheme {
-    /// Black for dark themes (light text), white for light themes (dark text).
     var dimmingColor: Color {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
         UIColor(background).getRed(&red, green: &green, blue: &blue, alpha: nil)

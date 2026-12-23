@@ -141,20 +141,17 @@ class EndpointTests {
     func endpoint_hasRequiredProperties() {
         let endpoint = TestEndpoint(path: "/test")
 
-        // Test that all required protocol properties are accessible
         let _: String = endpoint.baseURL
         let _: String = endpoint.path
         let _: HTTPMethod = endpoint.method
         let _: [String: String] = endpoint.headers
         let _: Data? = endpoint.body
 
-        // Test Response type is Decodable
         #expect(TestResponse.self is Decodable.Type)
     }
 
     @Test
     func endpoint_responseTypeConformance() {
-        // Verify that Response type conforms to Decodable
         let jsonData = "{\"message\":\"test\"}".data(using: .utf8)!
 
         do {
@@ -193,7 +190,6 @@ class EndpointTests {
 
     @Test
     func endpoint_defaultOverrides() {
-        // Test that custom implementations override defaults
         let customEndpoint = CustomEndpoint(
             baseURL: "https://custom.api.com",
             path: "/custom",
@@ -202,7 +198,6 @@ class EndpointTests {
             body: "custom".data(using: .utf8)
         )
 
-        // Should not use default values
         #expect(customEndpoint.baseURL != "https://openrouter.ai")
         #expect(customEndpoint.headers != ["Content-Type": "application/json"])
     }

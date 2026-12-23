@@ -10,7 +10,6 @@ public protocol Endpoint {
     var body: Data? { get }
 }
 
-// Default implementations
 public extension Endpoint {
     var baseURL: String {
         "https://openrouter.ai"
