@@ -223,9 +223,6 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
     case let .setCurrentScrollOffset(offset):
         newState.currentScrollOffset = offset
 
-    case let .setScrollViewHeight(height):
-        newState.scrollViewHeight = height
-
     case .saveStory,
          .deleteStory,
          .createSequel,

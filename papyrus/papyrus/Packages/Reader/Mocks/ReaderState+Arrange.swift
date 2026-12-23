@@ -33,8 +33,7 @@ public extension ReaderState {
         menuStatus: MenuStatus = .closed,
         dragOffset: CGFloat = 0,
         isSequelMode: Bool = false,
-        currentScrollOffset: CGFloat = 0,
-        scrollViewHeight: CGFloat = 0
+        currentScrollOffset: CGFloat = 0
     ) -> ReaderState {
         .init(
             mainCharacter: mainCharacter,
@@ -54,8 +53,7 @@ public extension ReaderState {
             menuStatus: menuStatus,
             dragOffset: dragOffset,
             isSequelMode: isSequelMode,
-            currentScrollOffset: currentScrollOffset,
-            scrollViewHeight: scrollViewHeight
+            currentScrollOffset: currentScrollOffset
         )
     }
 }

@@ -5,181 +5,87 @@
 //  Created by Isaac Akalanne on 04/10/2025.
 //
 
-import Foundation
-import StoreKit
-@testable import Subscription
-@testable import SubscriptionMocks
+import Subscription
+import SubscriptionMocks
 import Testing
 
 @MainActor
-class SubscriptionReducerTests {
-    // MARK: - Product Loading Tests
+struct SubscriptionReducerTests {
+    // MARK: - Product
 
     @Test
-    func loadProduct() {
-        let initialState = SubscriptionState.arrange(isLoading: false, error: "Previous error")
+    func loadProduct_startsLoadingAndClearsError() {
+        let state = SubscriptionState(error: "Previous error")
 
-        let newState = subscriptionReducer(initialState, .loadProduct)
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.error = nil
-
-        #expect(newState == expectedState)
-    }
-
-    // Note: productLoaded test is omitted because Product cannot be initialized in unit tests
-    // This would need to be tested in integration tests with real StoreKit products
-
-    @Test
-    func productLoadFailed() {
-        let errorMessage = "Failed to load product"
-        let initialState = SubscriptionState.arrange(isLoading: true)
-
-        let newState = subscriptionReducer(initialState, .productLoadFailed(errorMessage))
-
-        var expectedState = initialState
-        expectedState.isLoading = false
-        expectedState.error = errorMessage
-
-        #expect(newState == expectedState)
-    }
-
-    // MARK: - Purchase Tests
-
-    @Test
-    func purchaseSubscription() {
-        let initialState = SubscriptionState.arrange(isLoading: false, error: "Previous error")
-
-        let newState = subscriptionReducer(initialState, .purchaseSubscription)
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.error = nil
-
-        #expect(newState == expectedState)
+        #expect(subscriptionReducer(state, .loadProduct) == SubscriptionState(isLoadingProduct: true))
     }
 
     @Test
-    func purchaseFailed() {
-        let errorMessage = "Purchase failed"
-        let initialState = SubscriptionState.arrange(isLoading: true)
+    func productLoaded_storesProduct() {
+        let state = SubscriptionState(isLoadingProduct: true)
 
-        let newState = subscriptionReducer(initialState, .purchaseFailed(errorMessage))
-
-        var expectedState = initialState
-        expectedState.isLoading = false
-        expectedState.error = errorMessage
-
-        #expect(newState == expectedState)
-    }
-
-    // MARK: - Restore Purchases Tests
-
-    @Test
-    func restorePurchases() {
-        let initialState = SubscriptionState.arrange(isLoading: false, error: "Previous error")
-
-        let newState = subscriptionReducer(initialState, .restorePurchases)
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.error = nil
-
-        #expect(newState == expectedState)
+        #expect(subscriptionReducer(state, .productLoaded(.arrange)) == SubscriptionState(product: .arrange))
     }
 
     @Test
-    func restoreFailed() {
-        let errorMessage = "Restore failed"
-        let initialState = SubscriptionState.arrange(isLoading: true)
+    func productLoadFailed_showsError() {
+        let state = SubscriptionState(isLoadingProduct: true)
 
-        let newState = subscriptionReducer(initialState, .restoreFailed(errorMessage))
-
-        var expectedState = initialState
-        expectedState.isLoading = false
-        expectedState.error = errorMessage
-
-        #expect(newState == expectedState)
+        #expect(subscriptionReducer(state, .productLoadFailed("Offline")) == SubscriptionState(error: "Offline"))
     }
 
-    // MARK: - Subscription Status Tests
+    // MARK: - Purchase
 
     @Test
-    func checkSubscriptionStatus() {
-        let initialState = SubscriptionState.arrange(isLoading: false)
+    func purchaseSubscription_showsProgressAndClearsError() {
+        let state = SubscriptionState(error: "Previous error")
 
-        let newState = subscriptionReducer(initialState, .checkSubscriptionStatus)
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-
-        #expect(newState == expectedState)
+        #expect(subscriptionReducer(state, .purchaseSubscription) == SubscriptionState(isPurchasing: true))
     }
 
-    @Test
-    func subscriptionStatusUpdated_subscribed() {
-        let initialState = SubscriptionState.arrange(
-            isSubscribed: false,
-            isLoading: true
-        )
+    @Test(arguments: [
+        .loadProduct,
+        .productLoaded(.arrange),
+        .productLoadFailed("Offline"),
+        .checkSubscriptionStatus,
+        .subscriptionStatusUpdated(isSubscribed: false),
+        .clearError,
+    ] as [SubscriptionAction])
+    func otherActions_doNotEndPurchase(action: SubscriptionAction) {
+        #expect(subscriptionReducer(SubscriptionState(isPurchasing: true), action).isPurchasing)
+    }
 
-        let newState = subscriptionReducer(
-            initialState,
-            .subscriptionStatusUpdated(isSubscribed: true, status: nil)
-        )
-
-        var expectedState = initialState
-        expectedState.isLoading = false
-        expectedState.isSubscribed = true
-        expectedState.subscriptionStatus = nil
-
-        #expect(newState == expectedState)
+    @Test(arguments: [
+        (.purchased, SubscriptionState(isSubscribed: true)),
+        (.cancelled, SubscriptionState()),
+        (.pending, SubscriptionState(error: "Your purchase is waiting for approval.")),
+    ] as [(PurchaseOutcome, SubscriptionState)])
+    func purchaseFinished(outcome: PurchaseOutcome, expected: SubscriptionState) {
+        #expect(subscriptionReducer(SubscriptionState(isPurchasing: true), .purchaseFinished(outcome)) == expected)
     }
 
     @Test
-    func subscriptionStatusUpdated_notSubscribed() {
-        let initialState = SubscriptionState.arrange(
-            isSubscribed: true,
-            isLoading: true
-        )
+    func purchaseFailed_showsError() {
+        let state = SubscriptionState(isPurchasing: true)
 
-        let newState = subscriptionReducer(
-            initialState,
-            .subscriptionStatusUpdated(isSubscribed: false, status: nil)
-        )
-
-        var expectedState = initialState
-        expectedState.isLoading = false
-        expectedState.isSubscribed = false
-        expectedState.subscriptionStatus = nil
-
-        #expect(newState == expectedState)
+        #expect(subscriptionReducer(state, .purchaseFailed("Declined")) == SubscriptionState(error: "Declined"))
     }
 
-    // MARK: - Error Handling Tests
+    // MARK: - Status
+
+    @Test(arguments: [true, false])
+    func subscriptionStatusUpdated(isSubscribed: Bool) {
+        let state = SubscriptionState(isSubscribed: !isSubscribed)
+
+        let newState = subscriptionReducer(state, .subscriptionStatusUpdated(isSubscribed: isSubscribed))
+
+        #expect(newState == SubscriptionState(isSubscribed: isSubscribed))
+    }
+
+    // MARK: - Error
 
     @Test
     func clearError() {
-        let initialState = SubscriptionState.arrange(error: "Some error")
-
-        let newState = subscriptionReducer(initialState, .clearError)
-
-        var expectedState = initialState
-        expectedState.error = nil
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func clearError_noError() {
-        let initialState = SubscriptionState.arrange(error: nil)
-
-        let newState = subscriptionReducer(initialState, .clearError)
-
-        var expectedState = initialState
-        // No change expected when there's no error
-
-        #expect(newState == expectedState)
+        #expect(subscriptionReducer(SubscriptionState(error: "Some error"), .clearError) == SubscriptionState())
     }
 }

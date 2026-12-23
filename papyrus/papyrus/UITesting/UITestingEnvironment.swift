@@ -9,7 +9,6 @@
     import Foundation
     import Reader
     import Settings
-    import StoreKit
     import Subscription
     import TextGeneration
 
@@ -23,7 +22,7 @@
         static func makeReaderEnvironment() -> ReaderEnvironmentProtocol {
             let settingsEnvironment = SettingsEnvironment(dataStore: InMemorySettingsDataStore())
             let subscriptionEnvironment = SubscriptionEnvironment(
-                repository: SubscriptionRepository(service: StubSubscriptionService()),
+                service: StubSubscriptionService(),
                 settingsEnvironment: settingsEnvironment
             )
             return ReaderEnvironment(
@@ -81,10 +80,9 @@
     }
 
     struct StubSubscriptionService: SubscriptionServiceProtocol {
-        func fetchProducts() async throws -> [Product] { throw SubscriptionError.productNotFound }
-        func purchase(product _: Product) async throws -> Transaction { throw SubscriptionError.purchaseFailed }
-        func restorePurchases() async throws -> [Transaction] { [] }
-        func checkSubscriptionStatus() async -> Bool { false }
+        func loadProduct() async throws -> SubscriptionProduct { throw SubscriptionError.productNotFound }
+        func purchase() async throws -> PurchaseOutcome { .cancelled }
+        func isSubscribed() async -> Bool { false }
         func startTransactionListener() async {}
     }
 

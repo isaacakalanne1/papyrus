@@ -163,7 +163,6 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
          .setIsSequelMode,
          .setCurrentScrollOffset,
          .reuseStoryDetails,
-         .setScrollViewHeight,
          .setInteractiveInputText,
          .undoInteractiveChapter,
          .redoInteractiveChapter:
@@ -173,5 +172,5 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
 
 private func isAllowed(_ isWithinFreeLimit: Bool, _ environment: ReaderEnvironmentProtocol) async -> Bool {
     if isWithinFreeLimit { return true }
-    return await (try? environment.subscriptionEnvironment.checkSubscriptionStatus()) ?? false
+    return await environment.subscriptionEnvironment.checkSubscriptionStatus()
 }

@@ -48,9 +48,6 @@ let package = Package(
                 "Subscription",
                 "SubscriptionMocks",
                 .product(name: "SettingsMocks", package: "Settings"),
-            ],
-            resources: [
-                .copy("Products.storekit"),
             ]
         ),
     ]
