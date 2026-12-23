@@ -34,11 +34,16 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
         newState.loadingStep = .identifyingTheme
         if var sequel = newState.story {
             sequel.prequelIds.append(sequel.id)
+            sequel.sequelIds = []
             sequel.id = UUID()
+            // An empty title and chapter count make the pipeline create the sequel's own.
+            sequel.title = ""
+            sequel.maxNumberOfChapters = 0
             sequel.mainCharacter = newState.mainCharacter
             sequel.setting = newState.setting
             sequel.chapters = []
             sequel.chapterIndex = 0
+            sequel.scrollOffset = 0
             sequel.perspective = newState.settingsState.perspective
             newState.sequelStory = sequel
         }
@@ -55,8 +60,14 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
         newState = updateStoryInState(newState, story: story)
 
     case let .onGenerated(step, story):
-        newState = updateStoryInState(newState, story: story)
-        newState.isLoading = step.next(for: story) != nil
+        if step == .chapter, var latestStory = newState.loadedStory(withId: story.id) {
+            // The story may have changed while its chapter was being written, such as its scroll position.
+            latestStory.chapters = story.chapters
+            newState = updateStoryInState(newState, story: latestStory)
+        } else {
+            newState = updateStoryInState(newState, story: story)
+        }
+        newState.isLoading = step.next(for: story) != nil && !newState.deletedStoryIds.contains(story.id)
         if !newState.isLoading {
             newState.loadingStep = .idle
             newState.failedGenerationAction = nil
@@ -157,6 +168,7 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
         newState.storyPendingDeletion = nil
 
     case let .onDeletedStory(deletedStoryId):
+        newState.deletedStoryIds.insert(deletedStoryId)
         newState.loadedStories.removeAll { $0.id == deletedStoryId }
         if newState.story?.id == deletedStoryId {
             newState.story = nil
@@ -231,6 +243,7 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
 // MARK: - Helpers
 
 private func updateStoryInState(_ state: ReaderState, story: Story) -> ReaderState {
+    guard !state.deletedStoryIds.contains(story.id) else { return state }
     var newState = state
     if newState.story?.id == story.id {
         newState.story = story

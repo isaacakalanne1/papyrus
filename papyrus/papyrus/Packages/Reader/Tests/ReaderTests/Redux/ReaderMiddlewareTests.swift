@@ -126,12 +126,15 @@ class ReaderMiddlewareTests {
     }
 
     @Test
-    func onGenerated_chapterForDifferentStory_returnsNil() async {
-        let state = ReaderState(story: Story(title: "Current Story"))
+    func onGenerated_chapterForDifferentStory_savesItsLatestState() async {
+        let story = Story(title: "Other Story")
+        var latestStory = story
+        latestStory.scrollOffset = 120
+        let state = ReaderState(loadedStories: [latestStory], story: Story(title: "Current Story"))
 
-        let result = await readerMiddleware(state, .onGenerated(.chapter, Story(title: "Other Story")), MockReaderEnvironment())
+        let result = await readerMiddleware(state, .onGenerated(.chapter, story), MockReaderEnvironment())
 
-        #expect(result == nil)
+        #expect(result == .saveStory(latestStory))
     }
 
     @Test

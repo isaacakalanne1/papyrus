@@ -37,6 +37,8 @@ public struct ReaderState: Equatable, Sendable {
     var mainCharacter: String
     var setting: String
     var loadedStories: [Story]
+    /// Stories deleted this session, so that one still being generated isn't added back.
+    var deletedStoryIds: Set<UUID> = []
     var story: Story?
     var sequelStory: Story?
     var isLoading: Bool
@@ -108,6 +110,10 @@ public struct ReaderState: Equatable, Sendable {
         self.isSequelMode = isSequelMode
         self.currentScrollOffset = currentScrollOffset
         self.scrollViewHeight = scrollViewHeight
+    }
+
+    func loadedStory(withId id: UUID) -> Story? {
+        loadedStories.first { $0.id == id }
     }
 
     // MARK: - Computed Properties
