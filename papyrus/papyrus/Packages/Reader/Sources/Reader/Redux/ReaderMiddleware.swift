@@ -44,12 +44,12 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
         return .generateFirstParagraph(story)
 
     case let .generateFirstParagraph(story):
-        do {
-            let storyWithParagraph = try await environment.generateParagraph(story: story, sentenceCount: state.settingsState.sentenceCount)
-            return .onGeneratedFirstParagraph(storyWithParagraph)
-        } catch {
-            return .failedToCreateChapter(.generateFirstParagraph(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .generateFirstParagraph(story),
+            transform: { try await environment.generateParagraph(story: $0, sentenceCount: state.settingsState.sentenceCount) },
+            onSuccess: ReaderAction.onGeneratedFirstParagraph
+        )
 
     case let .onGeneratedFirstParagraph(story):
         return .getChapterTitle(story)
@@ -65,12 +65,12 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
         return .beginGenerateParagraph(pendingStory)
 
     case let .beginGenerateParagraph(story):
-        do {
-            let storyWithParagraph = try await environment.generateParagraph(story: story, sentenceCount: state.settingsState.sentenceCount)
-            return .onGeneratedParagraph(storyWithParagraph)
-        } catch {
-            return .failedToCreateChapter(.beginGenerateParagraph(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .beginGenerateParagraph(story),
+            transform: { try await environment.generateParagraph(story: $0, sentenceCount: state.settingsState.sentenceCount) },
+            onSuccess: ReaderAction.onGeneratedParagraph
+        )
 
     case let .onGeneratedParagraph(story):
         return .saveStory(story)
@@ -78,68 +78,67 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
     case .beginCreateSequel:
         guard let currentStory = state.story,
               let sequelStory = state.sequelStory else { return .failedToCreateChapter(.beginCreateSequel) }
-        do {
-            try await environment.saveStory(currentStory)
-            let sequelWithPlot = try await environment.createSequelPlotOutline(
-                story: sequelStory,
-                previousStory: currentStory
-            )
-            return .onCreatedPlotOutline(sequelWithPlot)
-        } catch {
-            return .failedToCreateChapter(.beginCreateSequel)
-        }
+        return await runPipelineStep(
+            story: sequelStory,
+            retryAction: .beginCreateSequel,
+            transform: {
+                try await environment.saveStory(currentStory)
+                return try await environment.createSequelPlotOutline(story: $0, previousStory: currentStory)
+            },
+            onSuccess: ReaderAction.onCreatedPlotOutline
+        )
 
     case let .createStoryTheme(story):
-        do {
-            let themedStory = try await environment.createStoryTheme(story: story)
-            return .onCreatedThemeDescription(themedStory)
-        } catch {
-            return .failedToCreateChapter(.createStoryTheme(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .createStoryTheme(story),
+            transform: environment.createStoryTheme,
+            onSuccess: ReaderAction.onCreatedThemeDescription
+        )
 
     case let .onCreatedThemeDescription(story):
         return .createPlotOutline(story)
 
     case let .createPlotOutline(story):
-        do {
-            let storyWithPlot = try await environment.createPlotOutline(story: story)
-            return .onCreatedPlotOutline(storyWithPlot)
-        } catch {
-            return .failedToCreateChapter(.createPlotOutline(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .createPlotOutline(story),
+            transform: environment.createPlotOutline,
+            onSuccess: ReaderAction.onCreatedPlotOutline
+        )
 
     case let .onCreatedPlotOutline(story):
         return .condensePlotOutline(story)
 
     case let .condensePlotOutline(story):
-        do {
-            let storyWithSummary = try await environment.condensePlotOutline(story: story)
-            return .onCondensedPlotOutline(storyWithSummary)
-        } catch {
-            return .failedToCreateChapter(.condensePlotOutline(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .condensePlotOutline(story),
+            transform: environment.condensePlotOutline,
+            onSuccess: ReaderAction.onCondensedPlotOutline
+        )
 
     case let .onCondensedPlotOutline(story):
         return .createChapterBreakdown(story)
 
     case let .createChapterBreakdown(story):
-        do {
-            let storyWithBreakdown = try await environment.createChapterBreakdown(story: story)
-            return .onCreatedChapterBreakdown(storyWithBreakdown)
-        } catch {
-            return .failedToCreateChapter(.createChapterBreakdown(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .createChapterBreakdown(story),
+            transform: environment.createChapterBreakdown,
+            onSuccess: ReaderAction.onCreatedChapterBreakdown
+        )
 
     case let .onCreatedChapterBreakdown(story):
         return .parseChapterSummaries(story)
 
     case let .parseChapterSummaries(story):
-        do {
-            let storyWithSummaries = try await environment.parseChapterSummaries(story: story)
-            return .onParsedChapterSummaries(storyWithSummaries)
-        } catch {
-            return .failedToCreateChapter(.parseChapterSummaries(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .parseChapterSummaries(story),
+            transform: environment.parseChapterSummaries,
+            onSuccess: ReaderAction.onParsedChapterSummaries
+        )
 
     case let .onParsedChapterSummaries(story):
         if story.maxNumberOfChapters > 0 {
@@ -149,23 +148,23 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
         }
 
     case let .getStoryDetails(story):
-        do {
-            let storyWithDetails = try await environment.getStoryDetails(story: story)
-            return .onGetStoryDetails(storyWithDetails)
-        } catch {
-            return .failedToCreateChapter(.getStoryDetails(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .getStoryDetails(story),
+            transform: environment.getStoryDetails,
+            onSuccess: ReaderAction.onGetStoryDetails
+        )
 
     case let .onGetStoryDetails(story):
         return .getChapterTitle(story)
 
     case let .getChapterTitle(story):
-        do {
-            let storyWithTitle = try await environment.getChapterTitle(story: story)
-            return .onGetChapterTitle(storyWithTitle)
-        } catch {
-            return .failedToCreateChapter(.getChapterTitle(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .getChapterTitle(story),
+            transform: environment.getChapterTitle,
+            onSuccess: ReaderAction.onGetChapterTitle
+        )
 
     case let .onGetChapterTitle(story):
         return story.mode == .interactive ? .saveStory(story) : .beginCreateChapter(story)
@@ -174,12 +173,12 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
         if story.chapterSummaries.isEmpty {
             return .parseChapterSummaries(story)
         }
-        do {
-            let storyWithChapter = try await environment.createChapter(story: story)
-            return .onCreatedChapter(storyWithChapter)
-        } catch {
-            return .failedToCreateChapter(.beginCreateChapter(story))
-        }
+        return await runPipelineStep(
+            story: story,
+            retryAction: .beginCreateChapter(story),
+            transform: environment.createChapter,
+            onSuccess: ReaderAction.onCreatedChapter
+        )
 
     case let .onCreatedChapter(story):
         guard state.story?.id == story.id, let storyToSave = state.story else { return nil }
