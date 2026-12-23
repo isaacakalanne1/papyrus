@@ -11,17 +11,9 @@ import Foundation
 public class MockTextGenerationRepository: TextGenerationRepositoryProtocol, @unchecked Sendable {
     // MARK: - Spy Properties for Method Calls
 
-    public var createStoryThemeCalled = false
-    public var createStoryThemeCalledWith: Story?
-    public var createStoryThemeCallCount = 0
-
     public var createPlotOutlineCalled = false
     public var createPlotOutlineCalledWith: Story?
     public var createPlotOutlineCallCount = 0
-
-    public var condensePlotOutlineCalled = false
-    public var condensePlotOutlineCalledWith: Story?
-    public var condensePlotOutlineCallCount = 0
 
     public var createSequelPlotOutlineCalled = false
     public var createSequelPlotOutlineCalledWith: (story: Story, previousStory: Story)?
@@ -30,10 +22,6 @@ public class MockTextGenerationRepository: TextGenerationRepositoryProtocol, @un
     public var createChapterBreakdownCalled = false
     public var createChapterBreakdownCalledWith: Story?
     public var createChapterBreakdownCallCount = 0
-
-    public var parseChapterSummariesCalled = false
-    public var parseChapterSummariesCalledWith: Story?
-    public var parseChapterSummariesCallCount = 0
 
     public var getStoryDetailsCalled = false
     public var getStoryDetailsCalledWith: Story?
@@ -53,23 +41,14 @@ public class MockTextGenerationRepository: TextGenerationRepositoryProtocol, @un
 
     // MARK: - Return Values and Error Configuration
 
-    public var createStoryThemeReturnValue: Story?
-    public var createStoryThemeError: Error?
-
     public var createPlotOutlineReturnValue: Story?
     public var createPlotOutlineError: Error?
-
-    public var condensePlotOutlineReturnValue: Story?
-    public var condensePlotOutlineError: Error?
 
     public var createSequelPlotOutlineReturnValue: Story?
     public var createSequelPlotOutlineError: Error?
 
     public var createChapterBreakdownReturnValue: Story?
     public var createChapterBreakdownError: Error?
-
-    public var parseChapterSummariesReturnValue: Story?
-    public var parseChapterSummariesError: Error?
 
     public var getStoryDetailsReturnValue: Story?
     public var getStoryDetailsError: Error?
@@ -89,18 +68,6 @@ public class MockTextGenerationRepository: TextGenerationRepositoryProtocol, @un
 
     // MARK: - TextGenerationRepositoryProtocol Methods
 
-    public func createStoryTheme(story originalStory: Story) async throws -> Story {
-        createStoryThemeCalled = true
-        createStoryThemeCalledWith = originalStory
-        createStoryThemeCallCount += 1
-
-        if let error = createStoryThemeError {
-            throw error
-        }
-
-        return createStoryThemeReturnValue ?? originalStory
-    }
-
     public func createPlotOutline(story originalStory: Story) async throws -> Story {
         createPlotOutlineCalled = true
         createPlotOutlineCalledWith = originalStory
@@ -111,18 +78,6 @@ public class MockTextGenerationRepository: TextGenerationRepositoryProtocol, @un
         }
 
         return createPlotOutlineReturnValue ?? originalStory
-    }
-
-    public func condensePlotOutline(story originalStory: Story) async throws -> Story {
-        condensePlotOutlineCalled = true
-        condensePlotOutlineCalledWith = originalStory
-        condensePlotOutlineCallCount += 1
-
-        if let error = condensePlotOutlineError {
-            throw error
-        }
-
-        return condensePlotOutlineReturnValue ?? originalStory
     }
 
     public func createSequelPlotOutline(story originalStory: Story, previousStory: Story) async throws -> Story {
@@ -147,18 +102,6 @@ public class MockTextGenerationRepository: TextGenerationRepositoryProtocol, @un
         }
 
         return createChapterBreakdownReturnValue ?? originalStory
-    }
-
-    public func parseChapterSummaries(story originalStory: Story) async throws -> Story {
-        parseChapterSummariesCalled = true
-        parseChapterSummariesCalledWith = originalStory
-        parseChapterSummariesCallCount += 1
-
-        if let error = parseChapterSummariesError {
-            throw error
-        }
-
-        return parseChapterSummariesReturnValue ?? originalStory
     }
 
     public func getStoryDetails(story originalStory: Story) async throws -> Story {
@@ -212,17 +155,9 @@ public class MockTextGenerationRepository: TextGenerationRepositoryProtocol, @un
     // MARK: - Helper Methods
 
     public func reset() {
-        createStoryThemeCalled = false
-        createStoryThemeCalledWith = nil
-        createStoryThemeCallCount = 0
-
         createPlotOutlineCalled = false
         createPlotOutlineCalledWith = nil
         createPlotOutlineCallCount = 0
-
-        condensePlotOutlineCalled = false
-        condensePlotOutlineCalledWith = nil
-        condensePlotOutlineCallCount = 0
 
         createSequelPlotOutlineCalled = false
         createSequelPlotOutlineCalledWith = nil
@@ -244,26 +179,14 @@ public class MockTextGenerationRepository: TextGenerationRepositoryProtocol, @un
         createChapterCalledWith = nil
         createChapterCallCount = 0
 
-        createStoryThemeReturnValue = nil
-        createStoryThemeError = nil
-
         createPlotOutlineReturnValue = nil
         createPlotOutlineError = nil
-
-        condensePlotOutlineReturnValue = nil
-        condensePlotOutlineError = nil
 
         createSequelPlotOutlineReturnValue = nil
         createSequelPlotOutlineError = nil
 
         createChapterBreakdownReturnValue = nil
         createChapterBreakdownError = nil
-
-        parseChapterSummariesCalled = false
-        parseChapterSummariesCalledWith = nil
-        parseChapterSummariesCallCount = 0
-        parseChapterSummariesReturnValue = nil
-        parseChapterSummariesError = nil
 
         getStoryDetailsReturnValue = nil
         getStoryDetailsError = nil

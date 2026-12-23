@@ -46,7 +46,7 @@ class GetChapterTitleEndpointTests {
 
     @Test
     func body_containsCorrectJSON() throws {
-        let story = Story(plotOutline: "Epic fantasy adventure")
+        let story = Story(mainCharacter: "Ada", setting: "Victorian London", chapters: [Chapter(content: "It began.")])
         let endpoint = GetChapterTitleEndpoint(story: story)
 
         let bodyData = endpoint.body
@@ -68,45 +68,9 @@ class GetChapterTitleEndpointTests {
         let userMessage = messages?[1]
         #expect(userMessage?["role"] as? String == "user")
         let userContent = userMessage?["content"] as? String
-        #expect(userContent?.contains("Epic fantasy adventure") == true)
-        #expect(userContent?.contains("**Plot Outline:**") == true)
-    }
-
-    @Test
-    func body_includesPlotOutlineInUserMessage() throws {
-        let plotOutline = "A mysterious detective solves supernatural crimes in Victorian London"
-        let story = Story(plotOutline: plotOutline)
-        let endpoint = GetChapterTitleEndpoint(story: story)
-
-        let bodyData = endpoint.body
-        #expect(bodyData != nil)
-
-        let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
-        let messages = json?["messages"] as? [[String: Any]]
-        let userMessage = messages?[1]
-        let userContent = userMessage?["content"] as? String
-
-        #expect(userContent?.contains(plotOutline) == true)
-    }
-
-    @Test
-    func body_emptyPlotOutline_usesCharacterAndSettingDetails() throws {
-        let story = Story(mainCharacter: "Ada", setting: "Victorian London", plotOutline: "")
-        let endpoint = GetChapterTitleEndpoint(story: story)
-
-        let bodyData = endpoint.body
-        #expect(bodyData != nil)
-
-        let json = try JSONSerialization.jsonObject(with: bodyData!) as? [String: Any]
-        let messages = json?["messages"] as? [[String: Any]]
-
-        #expect(messages?.count == 2)
-
-        let userMessage = messages?[1]
-        let userContent = userMessage?["content"] as? String
-        #expect(userContent?.contains("**Plot Outline:**") == false)
         #expect(userContent?.contains("**Main Character:** Ada") == true)
         #expect(userContent?.contains("**Setting:** Victorian London") == true)
+        #expect(userContent?.contains("**First paragraph:** It began.") == true)
     }
 
     @Test

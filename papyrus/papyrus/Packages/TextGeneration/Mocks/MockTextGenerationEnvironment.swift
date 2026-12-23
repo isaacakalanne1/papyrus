@@ -11,17 +11,9 @@ import TextGeneration
 public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @unchecked Sendable {
     // MARK: - Spy Properties for Method Calls
 
-    public var createStoryThemeCalled = false
-    public var createStoryThemeCalledWith: Story?
-    public var createStoryThemeCallCount = 0
-
     public var createPlotOutlineCalled = false
     public var createPlotOutlineCalledWith: Story?
     public var createPlotOutlineCallCount = 0
-
-    public var condensePlotOutlineCalled = false
-    public var condensePlotOutlineCalledWith: Story?
-    public var condensePlotOutlineCallCount = 0
 
     public var createSequelPlotOutlineCalled = false
     public var createSequelPlotOutlineCalledWith: (story: Story, previousStory: Story)?
@@ -30,10 +22,6 @@ public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @
     public var createChapterBreakdownCalled = false
     public var createChapterBreakdownCalledWith: Story?
     public var createChapterBreakdownCallCount = 0
-
-    public var parseChapterSummariesCalled = false
-    public var parseChapterSummariesCalledWith: Story?
-    public var parseChapterSummariesCallCount = 0
 
     public var getStoryDetailsCalled = false
     public var getStoryDetailsCalledWith: Story?
@@ -54,23 +42,14 @@ public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @
 
     // MARK: - Return Values and Error Configuration
 
-    public var createStoryThemeReturnValue: Story?
-    public var createStoryThemeError: Error?
-
     public var createPlotOutlineReturnValue: Story?
     public var createPlotOutlineError: Error?
-
-    public var condensePlotOutlineReturnValue: Story?
-    public var condensePlotOutlineError: Error?
 
     public var createSequelPlotOutlineReturnValue: Story?
     public var createSequelPlotOutlineError: Error?
 
     public var createChapterBreakdownReturnValue: Story?
     public var createChapterBreakdownError: Error?
-
-    public var parseChapterSummariesReturnValue: Story?
-    public var parseChapterSummariesError: Error?
 
     public var getStoryDetailsReturnValue: Story?
     public var getStoryDetailsError: Error?
@@ -90,18 +69,6 @@ public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @
 
     // MARK: - TextGenerationEnvironmentProtocol Methods
 
-    public func createStoryTheme(story: Story) async throws -> Story {
-        createStoryThemeCalled = true
-        createStoryThemeCalledWith = story
-        createStoryThemeCallCount += 1
-
-        if let error = createStoryThemeError {
-            throw error
-        }
-
-        return createStoryThemeReturnValue ?? story
-    }
-
     public func createPlotOutline(story: Story) async throws -> Story {
         createPlotOutlineCalled = true
         createPlotOutlineCalledWith = story
@@ -112,18 +79,6 @@ public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @
         }
 
         return createPlotOutlineReturnValue ?? story
-    }
-
-    public func condensePlotOutline(story: Story) async throws -> Story {
-        condensePlotOutlineCalled = true
-        condensePlotOutlineCalledWith = story
-        condensePlotOutlineCallCount += 1
-
-        if let error = condensePlotOutlineError {
-            throw error
-        }
-
-        return condensePlotOutlineReturnValue ?? story
     }
 
     public func createSequelPlotOutline(story: Story, previousStory: Story) async throws -> Story {
@@ -148,18 +103,6 @@ public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @
         }
 
         return createChapterBreakdownReturnValue ?? story
-    }
-
-    public func parseChapterSummaries(story: Story) async throws -> Story {
-        parseChapterSummariesCalled = true
-        parseChapterSummariesCalledWith = story
-        parseChapterSummariesCallCount += 1
-
-        if let error = parseChapterSummariesError {
-            throw error
-        }
-
-        return parseChapterSummariesReturnValue ?? story
     }
 
     public func getStoryDetails(story: Story) async throws -> Story {
@@ -214,17 +157,9 @@ public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @
     // MARK: - Helper Methods
 
     public func reset() {
-        createStoryThemeCalled = false
-        createStoryThemeCalledWith = nil
-        createStoryThemeCallCount = 0
-
         createPlotOutlineCalled = false
         createPlotOutlineCalledWith = nil
         createPlotOutlineCallCount = 0
-
-        condensePlotOutlineCalled = false
-        condensePlotOutlineCalledWith = nil
-        condensePlotOutlineCallCount = 0
 
         createSequelPlotOutlineCalled = false
         createSequelPlotOutlineCalledWith = nil
@@ -233,10 +168,6 @@ public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @
         createChapterBreakdownCalled = false
         createChapterBreakdownCalledWith = nil
         createChapterBreakdownCallCount = 0
-
-        parseChapterSummariesCalled = false
-        parseChapterSummariesCalledWith = nil
-        parseChapterSummariesCallCount = 0
 
         getStoryDetailsCalled = false
         getStoryDetailsCalledWith = nil
@@ -250,23 +181,14 @@ public class MockTextGenerationEnvironment: TextGenerationEnvironmentProtocol, @
         createChapterCalledWith = nil
         createChapterCallCount = 0
 
-        createStoryThemeReturnValue = nil
-        createStoryThemeError = nil
-
         createPlotOutlineReturnValue = nil
         createPlotOutlineError = nil
-
-        condensePlotOutlineReturnValue = nil
-        condensePlotOutlineError = nil
 
         createSequelPlotOutlineReturnValue = nil
         createSequelPlotOutlineError = nil
 
         createChapterBreakdownReturnValue = nil
         createChapterBreakdownError = nil
-
-        parseChapterSummariesReturnValue = nil
-        parseChapterSummariesError = nil
 
         getStoryDetailsReturnValue = nil
         getStoryDetailsError = nil

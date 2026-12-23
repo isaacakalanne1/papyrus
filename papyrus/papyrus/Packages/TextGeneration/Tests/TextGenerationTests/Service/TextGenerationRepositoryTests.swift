@@ -28,14 +28,6 @@ struct TextGenerationRepositoryTests {
     // MARK: - Replies kept as written
 
     @Test
-    func createStoryTheme_storesTheme() async throws {
-        var expected = story
-        expected.themeDescription = " Hope\n"
-
-        #expect(try await repository(replying: " Hope\n").createStoryTheme(story: story) == expected)
-    }
-
-    @Test
     func createPlotOutline_replacesOutline() async throws {
         var expected = story
         expected.plotOutline = " New outline\n"
@@ -73,14 +65,6 @@ struct TextGenerationRepositoryTests {
     // MARK: - Trimmed replies
 
     @Test
-    func condensePlotOutline_trimsSummary() async throws {
-        var expected = story
-        expected.plotSummary = "A summary."
-
-        #expect(try await repository(replying: "\n A summary. \n").condensePlotOutline(story: story) == expected)
-    }
-
-    @Test
     func getChapterTitle_trimsTitle() async throws {
         var expected = story
         expected.title = "The Engine"
@@ -88,40 +72,45 @@ struct TextGenerationRepositoryTests {
         #expect(try await repository(replying: "\n The Engine \n").getChapterTitle(story: story) == expected)
     }
 
-    // MARK: - Chapter count
+    // MARK: - Story details
 
-    @Test(arguments: [
-        ("12", 12),
-        (" 12\n", 12),
-        ("There are 42 chapters in 3 acts.", 42),
-        ("**15**", 15),
-        ("I can't tell", 0),
-        ("", 0),
-    ])
-    func getStoryDetails_readsFirstNumberInReply(reply: String, expectedCount: Int) async throws {
-        let result = try await repository(replying: reply).getStoryDetails(story: story)
-
-        #expect(result.maxNumberOfChapters == expectedCount)
-    }
-
-    // MARK: - Chapter summaries
+    private let storyDetailsReply = """
+    {"title": " The Engine\\n", "chapters": [
+      {"chapterNumber": 1, "summary": "The quest"},
+      {"chapterNumber": 2, "summary": "The trial"},
+      {"chapterNumber": 3, "summary": "The return"}
+    ]}
+    """
 
     @Test
-    func parseChapterSummaries_replacesSummaries() async throws {
-        let reply = #"[{"chapterNumber": 1, "summary": "The quest"}, {"chapterNumber": 2, "summary": "The return"}]"#
-
-        let result = try await repository(replying: reply).parseChapterSummaries(story: story)
-
-        #expect(result.chapterSummaries == [
+    func getStoryDetails_storesTitleChapterCountAndSummaries() async throws {
+        var expected = story
+        expected.title = "The Engine"
+        expected.maxNumberOfChapters = 3
+        expected.chapterSummaries = [
             ChapterSummary(chapterNumber: 1, summary: "The quest"),
-            ChapterSummary(chapterNumber: 2, summary: "The return"),
-        ])
+            ChapterSummary(chapterNumber: 2, summary: "The trial"),
+            ChapterSummary(chapterNumber: 3, summary: "The return"),
+        ]
+
+        #expect(try await repository(replying: storyDetailsReply).getStoryDetails(story: story) == expected)
     }
 
     @Test
-    func parseChapterSummaries_invalidJSON_throws() async {
+    func getStoryDetails_keepsExistingTitle() async throws {
+        var titledStory = story
+        titledStory.title = "My Title"
+
+        let result = try await repository(replying: storyDetailsReply).getStoryDetails(story: titledStory)
+
+        #expect(result.title == "My Title")
+        #expect(result.chapterSummaries.count == 3)
+    }
+
+    @Test(arguments: ["Here are your chapters!", #"{"title": "No chapters"}"#])
+    func getStoryDetails_invalidReply_throws(reply: String) async {
         await #expect(throws: DecodingError.self) {
-            try await repository(replying: "Here are your chapters!").parseChapterSummaries(story: story)
+            try await repository(replying: reply).getStoryDetails(story: story)
         }
     }
 
@@ -153,7 +142,7 @@ struct TextGenerationRepositoryTests {
         let repository = TextGenerationRepository(networkCore: StubNetworkCore(reply: .failure(URLError(.timedOut))))
 
         await #expect(throws: URLError(.timedOut)) {
-            try await repository.createStoryTheme(story: story)
+            try await repository.createPlotOutline(story: story)
         }
     }
 }

@@ -13,6 +13,7 @@ struct FormFieldView: View {
     let fontName: String
     let onSubmit: (() -> Void)?
     @State private var pulseAnimation = false
+    @State private var draft: String
 
     init(
         label: String,
@@ -27,6 +28,7 @@ struct FormFieldView: View {
         self.label = label
         self.placeholder = placeholder
         _text = text
+        _draft = State(initialValue: text.wrappedValue)
         self.equals = equals
         self.showHint = showHint
         self.hintText = hintText
@@ -41,7 +43,7 @@ struct FormFieldView: View {
                 .foregroundColor(PapyrusColor.textSecondary.color(in: colorScheme))
 
             TextField(
-                text: $text,
+                text: $draft,
                 prompt: Text(placeholder)
                     .foregroundColor(PapyrusColor.textSecondary.color(in: colorScheme)),
                 axis: .vertical
@@ -96,6 +98,9 @@ struct FormFieldView: View {
                     ))
                     .animation(.easeInOut(duration: 0.3), value: showHint)
             }
+        }
+        .onChange(of: draft) { _, newValue in
+            text = newValue
         }
         .onChange(of: showHint) { _, newValue in
             if newValue {

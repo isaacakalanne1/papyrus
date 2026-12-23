@@ -178,8 +178,7 @@ struct ReaderStateTests {
     }
 
     @Test("Loading step enum should be equatable",
-          arguments: [LoadingStep.idle, .identifyingTheme, .creatingPlotOutline, .condensingPlotOutline,
-                      .creatingChapterBreakdown, .parsingChapterSummaries, .analyzingStructure,
+          arguments: [LoadingStep.idle, .preparing, .creatingPlotOutline, .creatingChapterBreakdown,
                       .preparingNarrative, .writingChapter])
     func loadingStepEnum(step: LoadingStep) {
         #expect(step == step)

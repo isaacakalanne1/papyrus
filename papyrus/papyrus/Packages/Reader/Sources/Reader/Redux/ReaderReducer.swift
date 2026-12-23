@@ -31,7 +31,7 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
         newState.isLoading = true
         newState.showStoryForm = false
         newState.isSequelMode = true
-        newState.loadingStep = .identifyingTheme
+        newState.loadingStep = .creatingPlotOutline
         if var sequel = newState.story {
             sequel.prequelIds.append(sequel.id)
             sequel.sequelIds = []
@@ -65,7 +65,7 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
         } else {
             newState = updateStoryInState(newState, story: story)
         }
-        newState.isLoading = step.next(for: story) != nil && !newState.deletedStoryIds.contains(story.id)
+        newState.isLoading = step.next != nil && !newState.deletedStoryIds.contains(story.id)
         if !newState.isLoading {
             newState.loadingStep = .idle
             newState.failedGenerationAction = nil

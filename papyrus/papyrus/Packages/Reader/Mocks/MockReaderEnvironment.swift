@@ -16,23 +16,14 @@ import TextGeneration
 public class MockReaderEnvironment: ReaderEnvironmentProtocol, @unchecked Sendable {
     // MARK: - Spy Properties for Method Calls
 
-    var createStoryThemeCalled = false
-    var createStoryThemeCalledWith: Story?
-
     var createPlotOutlineCalled = false
     var createPlotOutlineCalledWith: Story?
-
-    var condensePlotOutlineCalled = false
-    var condensePlotOutlineCalledWith: Story?
 
     var createSequelPlotOutlineCalled = false
     var createSequelPlotOutlineCalledWith: (story: Story, previousStory: Story)?
 
     var createChapterBreakdownCalled = false
     var createChapterBreakdownCalledWith: Story?
-
-    var parseChapterSummariesCalled = false
-    var parseChapterSummariesCalledWith: Story?
 
     var getStoryDetailsCalled = false
     var getStoryDetailsCalledWith: Story?
@@ -68,23 +59,14 @@ public class MockReaderEnvironment: ReaderEnvironmentProtocol, @unchecked Sendab
 
     // MARK: - Return Values and Error Configuration
 
-    var createStoryThemeReturnValue: Story?
-    var createStoryThemeError: Error?
-
     var createPlotOutlineReturnValue: Story?
     var createPlotOutlineError: Error?
-
-    var condensePlotOutlineReturnValue: Story?
-    var condensePlotOutlineError: Error?
 
     var createSequelPlotOutlineReturnValue: Story?
     var createSequelPlotOutlineError: Error?
 
     var createChapterBreakdownReturnValue: Story?
     var createChapterBreakdownError: Error?
-
-    var parseChapterSummariesReturnValue: Story?
-    var parseChapterSummariesError: Error?
 
     var getStoryDetailsReturnValue: Story?
     var getStoryDetailsError: Error?
@@ -128,17 +110,6 @@ public class MockReaderEnvironment: ReaderEnvironmentProtocol, @unchecked Sendab
 
     // MARK: - ReaderEnvironmentProtocol Methods
 
-    public func createStoryTheme(story: Story) async throws -> Story {
-        createStoryThemeCalled = true
-        createStoryThemeCalledWith = story
-
-        if let error = createStoryThemeError {
-            throw error
-        }
-
-        return createStoryThemeReturnValue ?? story
-    }
-
     public func createPlotOutline(story: Story) async throws -> Story {
         createPlotOutlineCalled = true
         createPlotOutlineCalledWith = story
@@ -148,17 +119,6 @@ public class MockReaderEnvironment: ReaderEnvironmentProtocol, @unchecked Sendab
         }
 
         return createPlotOutlineReturnValue ?? story
-    }
-
-    public func condensePlotOutline(story: Story) async throws -> Story {
-        condensePlotOutlineCalled = true
-        condensePlotOutlineCalledWith = story
-
-        if let error = condensePlotOutlineError {
-            throw error
-        }
-
-        return condensePlotOutlineReturnValue ?? story
     }
 
     public func createSequelPlotOutline(story: Story, previousStory: Story) async throws -> Story {
@@ -181,17 +141,6 @@ public class MockReaderEnvironment: ReaderEnvironmentProtocol, @unchecked Sendab
         }
 
         return createChapterBreakdownReturnValue ?? story
-    }
-
-    public func parseChapterSummaries(story: Story) async throws -> Story {
-        parseChapterSummariesCalled = true
-        parseChapterSummariesCalledWith = story
-
-        if let error = parseChapterSummariesError {
-            throw error
-        }
-
-        return parseChapterSummariesReturnValue ?? story
     }
 
     public func getStoryDetails(story: Story) async throws -> Story {

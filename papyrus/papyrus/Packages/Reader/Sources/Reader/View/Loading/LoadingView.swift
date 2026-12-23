@@ -23,12 +23,12 @@ struct LoadingView: View {
         self.fontName = fontName
     }
 
-    private var storyCreationStages: [LoadingStep] {
-        [.identifyingTheme, .creatingPlotOutline, .condensingPlotOutline, .creatingChapterBreakdown, .parsingChapterSummaries, .analyzingStructure, .preparingNarrative]
-    }
+    static let storyCreationStages: [LoadingStep] = [
+        .creatingPlotOutline, .creatingChapterBreakdown, .preparingNarrative,
+    ]
 
     private var currentStageIndex: Int {
-        storyCreationStages.firstIndex(of: loadingDisplayStep) ?? 0
+        Self.storyCreationStages.firstIndex(of: loadingDisplayStep) ?? 0
     }
 
     private var stageProgress: CGFloat {
@@ -36,8 +36,8 @@ struct LoadingView: View {
         let endProgress: CGFloat = 0.85
         let progressRange = endProgress - startProgress
 
-        guard storyCreationStages.count > 1 else { return startProgress }
-        let stepProgress = CGFloat(currentStageIndex) / CGFloat(storyCreationStages.count - 1)
+        guard Self.storyCreationStages.count > 1 else { return startProgress }
+        let stepProgress = CGFloat(currentStageIndex) / CGFloat(Self.storyCreationStages.count - 1)
         return startProgress + (stepProgress * progressRange)
     }
 
@@ -45,18 +45,10 @@ struct LoadingView: View {
         switch loadingDisplayStep {
         case .idle, .preparing:
             return "Preparing"
-        case .identifyingTheme:
-            return "Identifying Theme"
         case .creatingPlotOutline:
             return "Creating Plot Outline"
-        case .condensingPlotOutline:
-            return "Distilling Story Premise"
         case .creatingChapterBreakdown:
             return "Planning Chapters"
-        case .parsingChapterSummaries:
-            return "Mapping Chapter Structure"
-        case .analyzingStructure:
-            return "Analyzing Structure"
         case .preparingNarrative:
             return "Preparing Narrative"
         case .writingChapter:
@@ -70,12 +62,12 @@ struct LoadingView: View {
                 ChapterWritingLoadingView(fontName: fontName)
             } else if showChapterReady && hasExistingStory {
                 chapterReadyView
-            } else if storyCreationStages.contains(loadingDisplayStep) {
+            } else if Self.storyCreationStages.contains(loadingDisplayStep) {
                 storyCreationLoadingView
             }
         }
         .onAppear {
-            if storyCreationStages.contains(loadingDisplayStep) {
+            if Self.storyCreationStages.contains(loadingDisplayStep) {
                 withAnimation(.easeOut(duration: 1.0).delay(0.2)) {
                     progressAnimation = stageProgress
                 }
@@ -91,7 +83,7 @@ struct LoadingView: View {
             }
         }
         .onChange(of: loadingDisplayStep) { oldStep, newStep in
-            if storyCreationStages.contains(newStep) {
+            if Self.storyCreationStages.contains(newStep) {
                 withAnimation(.easeOut(duration: 0.8)) {
                     progressAnimation = stageProgress
                 }
@@ -155,7 +147,7 @@ struct LoadingView: View {
 
                         Spacer()
 
-                        Text("Step \(currentStageIndex + 1) of \(storyCreationStages.count + 1)")
+                        Text("Step \(currentStageIndex + 1) of \(Self.storyCreationStages.count + 1)")
                             .font(.custom(fontName, size: 12))
                             .fontWeight(.medium)
                             .foregroundColor(PapyrusColor.iconSecondary.color(in: colorScheme))

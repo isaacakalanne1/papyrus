@@ -23,12 +23,8 @@ public enum MenuStatus: Equatable, Sendable {
 public enum LoadingStep: Equatable, Sendable {
     case idle
     case preparing
-    case identifyingTheme
     case creatingPlotOutline
-    case condensingPlotOutline
     case creatingChapterBreakdown
-    case parsingChapterSummaries
-    case analyzingStructure
     case preparingNarrative
     case writingChapter
 }

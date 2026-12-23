@@ -190,13 +190,11 @@ class CreateChapterEndpointTests {
     @Test
     func body_progressiveDisclosure_doesNotIncludeStoryPremise() throws {
         let plotOutline = "The long plot outline"
-        let plotSummary = "The condensed 3-5 sentence logline"
         let chapterSummaries = [
             ChapterSummary(chapterNumber: 1, summary: "The opening"),
         ]
         let story = Story(
             plotOutline: plotOutline,
-            plotSummary: plotSummary,
             chapterSummaries: chapterSummaries
         )
         let endpoint = CreateChapterEndpoint(story: story)
@@ -211,7 +209,6 @@ class CreateChapterEndpointTests {
 
         #expect(userContent?.contains("Story Premise:") == false)
         #expect(userContent?.contains(plotOutline) == false)
-        #expect(userContent?.contains(plotSummary) == false)
     }
 
     @Test
@@ -245,7 +242,6 @@ class CreateChapterEndpointTests {
             ChapterSummary(chapterNumber: 2, summary: "The middle"),
         ]
         let story = Story(
-            plotSummary: "A tale of two cities",
             chapterSummaries: chapterSummaries
         )
         let endpoint = CreateChapterEndpoint(story: story)

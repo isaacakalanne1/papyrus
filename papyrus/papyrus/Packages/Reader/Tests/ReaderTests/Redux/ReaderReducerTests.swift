@@ -16,7 +16,7 @@ class ReaderReducerTests {
     // MARK: - Story Creation Tests
 
     @Test(arguments: [
-        (StoryMode.story, LoadingStep.identifyingTheme),
+        (StoryMode.story, LoadingStep.creatingPlotOutline),
         (.interactive, .writingChapter),
     ])
     func createStory(mode: StoryMode, loadingStep: LoadingStep) throws {
@@ -110,7 +110,7 @@ class ReaderReducerTests {
         var expectedState = initialState
         expectedState.isLoading = true
         expectedState.showStoryForm = false
-        expectedState.loadingStep = .identifyingTheme
+        expectedState.loadingStep = .creatingPlotOutline
         expectedState.isSequelMode = true
         expectedState.sequelStory = expectedSequel
 
@@ -135,12 +135,12 @@ class ReaderReducerTests {
     @Test
     func onGenerated_withNextStep_keepsLoading() {
         let story = Story()
-        let initialState = ReaderState.arrange(isLoading: true, loadingStep: .identifyingTheme)
+        let initialState = ReaderState.arrange(isLoading: true, loadingStep: .creatingPlotOutline)
 
         var expectedState = initialState
         expectedState.loadedStories = [story]
 
-        #expect(readerReducer(initialState, .onGenerated(.theme, story)) == expectedState)
+        #expect(readerReducer(initialState, .onGenerated(.plotOutline, story)) == expectedState)
     }
 
     @Test(arguments: [
@@ -179,7 +179,7 @@ class ReaderReducerTests {
         var updatedSequel = sequel
         updatedSequel.title = "Updated"
 
-        let newState = readerReducer(.arrange(sequelStory: sequel), .onGenerated(.theme, updatedSequel))
+        let newState = readerReducer(.arrange(sequelStory: sequel), .onGenerated(.plotOutline, updatedSequel))
 
         #expect(newState.sequelStory == updatedSequel)
         #expect(newState.story == nil)
@@ -607,7 +607,7 @@ class ReaderReducerTests {
     func failedToLoadStories() {
         let initialState = ReaderState.arrange(
             isLoading: true,
-            loadingStep: .analyzingStructure
+            loadingStep: .preparingNarrative
         )
 
         var expectedState = initialState

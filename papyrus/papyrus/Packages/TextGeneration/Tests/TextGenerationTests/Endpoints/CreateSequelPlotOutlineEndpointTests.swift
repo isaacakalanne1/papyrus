@@ -224,6 +224,13 @@ class CreateSequelPlotOutlineEndpointTests {
         #expect(reasoning?["max_tokens"] as? Int == 5000)
     }
 
+    @Test
+    func userPrompt_asksForThemeBeforeOutline() {
+        let endpoint = CreateSequelPlotOutlineEndpoint(story: Story(), previousStory: Story())
+
+        #expect(endpoint.userPrompt.contains("Begin with a 2-3 sentence **Theme** section"))
+    }
+
     // MARK: - Response Type Tests
 
     @Test
