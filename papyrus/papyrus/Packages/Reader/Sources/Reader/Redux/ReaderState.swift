@@ -62,7 +62,6 @@ public struct ReaderState: Equatable, Sendable {
     var dragOffset: CGFloat
     var isSequelMode: Bool
     var currentScrollOffset: CGFloat
-    var scrollViewHeight: CGFloat
 
     public init(
         mainCharacter: String = "",
@@ -84,8 +83,7 @@ public struct ReaderState: Equatable, Sendable {
         menuStatus: MenuStatus = .closed,
         dragOffset: CGFloat = 0,
         isSequelMode: Bool = false,
-        currentScrollOffset: CGFloat = 0,
-        scrollViewHeight: CGFloat = 0
+        currentScrollOffset: CGFloat = 0
     ) {
         self.mainCharacter = mainCharacter
         self.setting = setting
@@ -107,7 +105,6 @@ public struct ReaderState: Equatable, Sendable {
         self.dragOffset = dragOffset
         self.isSequelMode = isSequelMode
         self.currentScrollOffset = currentScrollOffset
-        self.scrollViewHeight = scrollViewHeight
     }
 
     // MARK: - Computed Properties

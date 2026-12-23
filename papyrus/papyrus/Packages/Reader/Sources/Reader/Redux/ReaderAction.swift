@@ -69,5 +69,4 @@ public indirect enum ReaderAction: Equatable, Sendable {
     case setDragOffset(CGFloat)
     case setIsSequelMode(Bool)
     case setCurrentScrollOffset(CGFloat)
-    case setScrollViewHeight(CGFloat)
 }

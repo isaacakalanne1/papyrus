@@ -165,7 +165,6 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
          .setIsSequelMode,
          .setCurrentScrollOffset,
          .reuseStoryDetails,
-         .setScrollViewHeight,
          .setInteractiveInputText,
          .undoInteractiveChapter,
          .redoInteractiveChapter:
