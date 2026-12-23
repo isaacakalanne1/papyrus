@@ -15,37 +15,33 @@ import TextGeneration
 class ReaderReducerTests {
     // MARK: - Story Creation Tests
 
-    @Test
-    func createStory_noStateChange() {
-        let initialState = ReaderState.arrange(
-            mainCharacter: "John Doe",
-            setting: "Modern City"
-        )
-
-        let newState = readerReducer(initialState, .createStory)
-
-        var expectedState = initialState
-        // No change expected as createStory is handled by middleware
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func beginCreateStory() {
+    @Test(arguments: [
+        (StoryMode.story, LoadingStep.identifyingTheme),
+        (.interactive, .writingChapter),
+    ])
+    func createStory(mode: StoryMode, loadingStep: LoadingStep) throws {
         let initialState = ReaderState.arrange(
             mainCharacter: "John Doe",
             setting: "Modern City",
-            isSequelMode: true // Set to true to verify it's reset
+            settingsState: SettingsState(perspective: .firstPerson),
+            showStoryForm: true,
+            isSequelMode: true
         )
 
-        let newState = readerReducer(initialState, .beginCreateStory)
+        let newState = readerReducer(initialState, .createStory(mode))
+
+        let story = try #require(newState.story)
+        #expect(story.mainCharacter == "John Doe")
+        #expect(story.setting == "Modern City")
+        #expect(story.perspective == .firstPerson)
+        #expect(story.mode == mode)
 
         var expectedState = initialState
         expectedState.isLoading = true
         expectedState.showStoryForm = false
-        expectedState.loadingStep = .identifyingTheme
+        expectedState.loadingStep = loadingStep
         expectedState.isSequelMode = false
-        expectedState.story = newState.story // Use the actual created story with its generated UUID
+        expectedState.story = story
 
         #expect(newState == expectedState)
     }
@@ -75,261 +71,137 @@ class ReaderReducerTests {
     }
 
     @Test
-    func beginCreateSequel() {
-        let originalStoryId = UUID()
+    func beginCreateSequel() throws {
         let originalStory = Story(
-            id: originalStoryId,
             mainCharacter: "Original Character",
             setting: "Original Setting",
-            title: "Original Story"
+            chapterIndex: 1,
+            title: "Original Story",
+            chapters: [Chapter(content: "One"), Chapter(content: "Two")]
         )
-
         let initialState = ReaderState.arrange(
             mainCharacter: "Sequel Character",
             setting: "Sequel Setting",
             story: originalStory,
-            isSequelMode: false // Set to false to verify it's updated
+            settingsState: SettingsState(perspective: .firstPerson),
+            showStoryForm: true
         )
 
         let newState = readerReducer(initialState, .beginCreateSequel)
+
+        let sequelId = try #require(newState.sequelStory?.id)
+        #expect(sequelId != originalStory.id)
+
+        var expectedSequel = originalStory
+        expectedSequel.id = sequelId
+        expectedSequel.mainCharacter = "Sequel Character"
+        expectedSequel.setting = "Sequel Setting"
+        expectedSequel.perspective = .firstPerson
+        expectedSequel.chapters = []
+        expectedSequel.chapterIndex = 0
+        expectedSequel.prequelIds = [originalStory.id]
 
         var expectedState = initialState
         expectedState.isLoading = true
         expectedState.showStoryForm = false
         expectedState.loadingStep = .identifyingTheme
         expectedState.isSequelMode = true
-        expectedState.sequelStory = newState.sequelStory // Use the actual created sequel story with its generated UUID
+        expectedState.sequelStory = expectedSequel
 
         #expect(newState == expectedState)
     }
 
-    // MARK: - Plot and Chapter Creation Tests
+    // MARK: - Pipeline Tests
 
-    @Test
-    func createStoryTheme() {
+    @Test(arguments: StoryCreationStep.allCases)
+    func generate(step: StoryCreationStep) {
         let story = Story()
         let initialState = ReaderState.arrange
 
         var expectedState = initialState
         expectedState.isLoading = true
-        expectedState.loadingStep = .identifyingTheme
+        expectedState.loadingStep = step.loadingStep
         expectedState.loadedStories = [story]
 
-        let newState = readerReducer(
-            initialState,
-            .createStoryTheme(story)
+        #expect(readerReducer(initialState, .generate(step, story)) == expectedState)
+    }
+
+    @Test
+    func onGenerated_withNextStep_keepsLoading() {
+        let story = Story()
+        let initialState = ReaderState.arrange(isLoading: true, loadingStep: .identifyingTheme)
+
+        var expectedState = initialState
+        expectedState.loadedStories = [story]
+
+        #expect(readerReducer(initialState, .onGenerated(.theme, story)) == expectedState)
+    }
+
+    @Test(arguments: [
+        (StoryCreationStep.chapter, StoryMode.story),
+        (.title, .interactive),
+        (.nextParagraph, .interactive),
+    ])
+    func onGenerated_lastStep_finishesLoading(step: StoryCreationStep, mode: StoryMode) {
+        let story = Story(mode: mode)
+        let initialState = ReaderState.arrange(
+            isLoading: true,
+            loadingStep: .writingChapter,
+            failedGenerationAction: .generate(step, story)
         )
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func onCreatedThemeDescription_updatesCurrentStory() {
-        let storyId = UUID()
-        let initialStory = Story(id: storyId, title: "Initial")
-        let updatedStory = Story(id: storyId, title: "Themed")
-
-        let initialState = ReaderState.arrange(story: initialStory, isLoading: true)
-        var expectedState = initialState
-        expectedState.story = updatedStory
-        expectedState.isLoading = true
-        expectedState.loadedStories = [updatedStory]
-
-        let newState = readerReducer(
-            initialState,
-            .onCreatedThemeDescription(updatedStory)
-        )
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func onCreatedThemeDescription_updatesSequelStory() {
-        let storyId = UUID()
-        let initialStory = Story(id: storyId, title: "Initial")
-        let updatedStory = Story(id: storyId, title: "Themed")
-
-        let initialState = ReaderState.arrange(sequelStory: initialStory, isLoading: true)
-        var expectedState = initialState
-        expectedState.sequelStory = updatedStory
-        expectedState.isLoading = true
-        expectedState.loadedStories = [updatedStory]
-
-        let newState = readerReducer(
-            initialState,
-            .onCreatedThemeDescription(updatedStory)
-        )
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func createPlotOutline() {
-        let story = Story()
-        let initialState = ReaderState.arrange
 
         var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadingStep = .creatingPlotOutline
+        expectedState.isLoading = false
+        expectedState.loadingStep = .idle
+        expectedState.failedGenerationAction = nil
         expectedState.loadedStories = [story]
 
-        let newState = readerReducer(initialState, .createPlotOutline(story))
-
-        #expect(newState == expectedState)
+        #expect(readerReducer(initialState, .onGenerated(step, story)) == expectedState)
     }
 
     @Test
-    func onCreatedPlotOutline() {
-        let story = Story()
-        let initialState = ReaderState.arrange(isLoading: false)
+    func onGenerated_onlyNextParagraphClearsInput() {
+        let initialState = ReaderState(interactiveInputText: "Run")
 
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadedStories = [story]
-
-        let newState = readerReducer(initialState, .onCreatedPlotOutline(story))
-
-        #expect(newState == expectedState)
+        #expect(readerReducer(initialState, .onGenerated(.nextParagraph, Story())).interactiveInputText.isEmpty)
+        #expect(readerReducer(initialState, .onGenerated(.chapter, Story())).interactiveInputText == "Run")
     }
 
     @Test
-    func condensePlotOutline() {
-        let story = Story()
-        let initialState = ReaderState.arrange
+    func onGenerated_updatesSequelStory() {
+        let sequel = Story(title: "Initial")
+        var updatedSequel = sequel
+        updatedSequel.title = "Updated"
 
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadingStep = .condensingPlotOutline
-        expectedState.loadedStories = [story]
+        let newState = readerReducer(.arrange(sequelStory: sequel), .onGenerated(.theme, updatedSequel))
 
-        let newState = readerReducer(initialState, .condensePlotOutline(story))
-
-        #expect(newState == expectedState)
+        #expect(newState.sequelStory == updatedSequel)
+        #expect(newState.story == nil)
+        #expect(newState.loadedStories == [updatedSequel])
     }
 
     @Test
-    func onCondensedPlotOutline() {
-        let story = Story()
-        let initialState = ReaderState.arrange(isLoading: false)
+    func submitInteractiveAction_startsLoadingAndForgetsUndoneChapters() {
+        let initialState = ReaderState(undoneChapters: [Chapter(content: "Undone")])
 
         var expectedState = initialState
         expectedState.isLoading = true
-        expectedState.loadedStories = [story]
+        expectedState.undoneChapters = []
 
-        let newState = readerReducer(initialState, .onCondensedPlotOutline(story))
-
-        #expect(newState == expectedState)
+        #expect(readerReducer(initialState, .submitInteractiveAction(Story(), nil)) == expectedState)
     }
 
     @Test
-    func createChapterBreakdown() {
-        let story = Story()
-        let initialState = ReaderState.arrange
+    func retryGeneration_clearsErrorAndStartsLoading() {
+        let action = ReaderAction.generate(.title, Story())
+        let initialState = ReaderState.arrange(failedGenerationAction: action)
 
         var expectedState = initialState
         expectedState.isLoading = true
-        expectedState.loadingStep = .creatingChapterBreakdown
-        expectedState.loadedStories = [story]
+        expectedState.loadingStep = .preparing
+        expectedState.failedGenerationAction = nil
 
-        let newState = readerReducer(initialState, .createChapterBreakdown(story))
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func onCreatedChapterBreakdown() {
-        let story = Story()
-        let initialState = ReaderState.arrange(isLoading: false)
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadedStories = [story]
-
-        let newState = readerReducer(initialState, .onCreatedChapterBreakdown(story))
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func parseChapterSummaries() {
-        let story = Story()
-        let initialState = ReaderState.arrange
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadingStep = .parsingChapterSummaries
-        expectedState.loadedStories = [story]
-
-        let newState = readerReducer(initialState, .parseChapterSummaries(story))
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func onParsedChapterSummaries() {
-        let story = Story()
-        let initialState = ReaderState.arrange(isLoading: false)
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadedStories = [story]
-
-        let newState = readerReducer(initialState, .onParsedChapterSummaries(story))
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func getStoryDetails() {
-        let story = Story()
-        let initialState = ReaderState.arrange
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadingStep = .analyzingStructure
-        expectedState.loadedStories = [story]
-
-        let newState = readerReducer(initialState, .getStoryDetails(story))
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func onGetStoryDetails() {
-        let story = Story()
-        let initialState = ReaderState.arrange(isLoading: false)
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadedStories = [story]
-
-        let newState = readerReducer(initialState, .onGetStoryDetails(story))
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func getChapterTitle() {
-        let initialState = ReaderState.arrange
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadingStep = .preparingNarrative
-
-        let newState = readerReducer(initialState, .getChapterTitle(Story()))
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func onGetChapterTitle() {
-        let story = Story()
-        let initialState = ReaderState.arrange(isLoading: false)
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadedStories = [story]
-
-        let newState = readerReducer(initialState, .onGetChapterTitle(story))
-
-        #expect(newState == expectedState)
+        #expect(readerReducer(initialState, .retryGeneration(action)) == expectedState)
     }
 
     @Test
@@ -345,22 +217,7 @@ class ReaderReducerTests {
     }
 
     @Test
-    func beginCreateChapter() {
-        let story = Story()
-        let initialState = ReaderState.arrange
-
-        var expectedState = initialState
-        expectedState.isLoading = true
-        expectedState.loadingStep = .writingChapter
-        expectedState.loadedStories = [story]
-
-        let newState = readerReducer(initialState, .beginCreateChapter(story))
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
-    func onCreatedChapter_withMatchingStoryId() {
+    func onGenerated_chapter_withMatchingStoryId() {
         let storyId = UUID()
         let existingStory = Story(id: storyId, title: "Existing Story")
         let updatedStory = Story(id: storyId, title: "Updated Story")
@@ -377,13 +234,13 @@ class ReaderReducerTests {
         expectedState.loadingStep = .idle
         expectedState.loadedStories = [updatedStory]
 
-        let newState = readerReducer(initialState, .onCreatedChapter(updatedStory))
+        let newState = readerReducer(initialState, .onGenerated(.chapter, updatedStory))
 
         #expect(newState == expectedState)
     }
 
     @Test
-    func onCreatedChapter_withDifferentStoryId() {
+    func onGenerated_chapter_withDifferentStoryId() {
         let currentStoryId = UUID()
         let differentStoryId = UUID()
         let currentStory = Story(id: currentStoryId, title: "Current Story")
@@ -401,13 +258,13 @@ class ReaderReducerTests {
         expectedState.loadingStep = .idle
         expectedState.loadedStories = [updatedStory]
 
-        let newState = readerReducer(initialState, .onCreatedChapter(updatedStory))
+        let newState = readerReducer(initialState, .onGenerated(.chapter, updatedStory))
 
         #expect(newState == expectedState)
     }
 
     @Test
-    func onCreatedChapter_updatesExistingInLoadedStories() {
+    func onGenerated_chapter_updatesExistingInLoadedStories() {
         let storyId = UUID()
         let existingStory = Story(id: storyId, title: "Old Title")
         let updatedStory = Story(id: storyId, title: "New Title")
@@ -422,7 +279,7 @@ class ReaderReducerTests {
         expectedState.loadingStep = .idle
         expectedState.loadedStories = [updatedStory]
 
-        let newState = readerReducer(initialState, .onCreatedChapter(updatedStory))
+        let newState = readerReducer(initialState, .onGenerated(.chapter, updatedStory))
 
         #expect(newState == expectedState)
     }
@@ -729,7 +586,7 @@ class ReaderReducerTests {
 
     @Test
     func failedToCreateChapter() {
-        let retryAction = ReaderAction.beginCreateChapter(Story(title: "Test"))
+        let retryAction = ReaderAction.generate(.chapter, Story(title: "Test"))
         let initialState = ReaderState.arrange(
             isLoading: true,
             loadingStep: .writingChapter
