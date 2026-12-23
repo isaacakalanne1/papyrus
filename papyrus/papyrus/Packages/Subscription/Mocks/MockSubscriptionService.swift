@@ -25,9 +25,6 @@ public class MockSubscriptionService: SubscriptionServiceProtocol, @unchecked Se
     public var checkSubscriptionStatusCalled = false
     public var checkSubscriptionStatusCallCount = 0
 
-    public var currentSubscriptionCalled = false
-    public var currentSubscriptionCallCount = 0
-
     public var startTransactionListenerCalled = false
     public var startTransactionListenerCallCount = 0
 
@@ -43,8 +40,6 @@ public class MockSubscriptionService: SubscriptionServiceProtocol, @unchecked Se
     public var restorePurchasesError: Error?
 
     public var checkSubscriptionStatusReturnValue: Bool = false
-
-    public var currentSubscriptionReturnValue: Product.SubscriptionInfo.Status?
 
     // MARK: - Initialization
 
@@ -97,13 +92,6 @@ public class MockSubscriptionService: SubscriptionServiceProtocol, @unchecked Se
         return checkSubscriptionStatusReturnValue
     }
 
-    public func currentSubscription() async -> Product.SubscriptionInfo.Status? {
-        currentSubscriptionCalled = true
-        currentSubscriptionCallCount += 1
-
-        return currentSubscriptionReturnValue
-    }
-
     public func startTransactionListener() async {
         startTransactionListenerCalled = true
         startTransactionListenerCallCount += 1
@@ -125,9 +113,6 @@ public class MockSubscriptionService: SubscriptionServiceProtocol, @unchecked Se
         checkSubscriptionStatusCalled = false
         checkSubscriptionStatusCallCount = 0
 
-        currentSubscriptionCalled = false
-        currentSubscriptionCallCount = 0
-
         startTransactionListenerCalled = false
         startTransactionListenerCallCount = 0
 
@@ -138,6 +123,5 @@ public class MockSubscriptionService: SubscriptionServiceProtocol, @unchecked Se
         restorePurchasesReturnValue = []
         restorePurchasesError = nil
         checkSubscriptionStatusReturnValue = false
-        currentSubscriptionReturnValue = nil
     }
 }

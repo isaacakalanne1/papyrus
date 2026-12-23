@@ -21,17 +21,6 @@ public enum SDIcons: Sendable {
         Bundle.packageBundle("SDIconsKit_SDIconsKit")
     }
 
-    public var uiImage: UIImage {
-        guard let image = UIImage(
-            named: name,
-            in: bundle,
-            compatibleWith: nil
-        ) else {
-            return UIImage()
-        }
-        return image
-    }
-
     public var image: Image {
         Image(name, bundle: bundle).resizable()
     }

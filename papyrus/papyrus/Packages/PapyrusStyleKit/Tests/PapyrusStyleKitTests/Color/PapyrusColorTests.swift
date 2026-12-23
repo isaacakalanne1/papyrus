@@ -10,8 +10,6 @@ import SwiftUI
 import Testing
 
 class PapyrusColorTests {
-    private let parchment = PapyrusColorScheme.parchment
-
     // MARK: - Color Property Tests
 
     @Test(arguments: [

@@ -16,7 +16,6 @@ public protocol SubscriptionEnvironmentProtocol: Sendable {
     func restorePurchases() async throws
     func checkSubscriptionStatus() async throws -> Bool
     func loadSubscriptionOnInit() async
-    func startTransactionListener() async
 }
 
 public class SubscriptionEnvironment: SubscriptionEnvironmentProtocol, @unchecked Sendable {
@@ -53,10 +52,6 @@ public class SubscriptionEnvironment: SubscriptionEnvironmentProtocol, @unchecke
 
     public func loadSubscriptionOnInit() async {
         await updateSubscriptionStatusInSettings()
-        await startTransactionListener()
-    }
-
-    public func startTransactionListener() async {
         await repository.startTransactionListener()
     }
 

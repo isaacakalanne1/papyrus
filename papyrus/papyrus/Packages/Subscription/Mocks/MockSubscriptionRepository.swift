@@ -24,9 +24,6 @@ public class MockSubscriptionRepository: SubscriptionRepositoryProtocol, @unchec
     public var isSubscribedCalled = false
     public var isSubscribedCallCount = 0
 
-    public var getCurrentSubscriptionStatusCalled = false
-    public var getCurrentSubscriptionStatusCallCount = 0
-
     public var startTransactionListenerCalled = false
     public var startTransactionListenerCallCount = 0
 
@@ -41,8 +38,6 @@ public class MockSubscriptionRepository: SubscriptionRepositoryProtocol, @unchec
     public var restorePurchasesError: Error?
 
     public var isSubscribedReturnValue: Bool = false
-
-    public var getCurrentSubscriptionStatusReturnValue: Product.SubscriptionInfo.Status?
 
     // MARK: - Initialization
 
@@ -96,45 +91,8 @@ public class MockSubscriptionRepository: SubscriptionRepositoryProtocol, @unchec
         return isSubscribedReturnValue
     }
 
-    public func getCurrentSubscriptionStatus() async -> Product.SubscriptionInfo.Status? {
-        getCurrentSubscriptionStatusCalled = true
-        getCurrentSubscriptionStatusCallCount += 1
-
-        return getCurrentSubscriptionStatusReturnValue
-    }
-
     public func startTransactionListener() async {
         startTransactionListenerCalled = true
         startTransactionListenerCallCount += 1
-    }
-
-    // MARK: - Helper Methods
-
-    public func reset() {
-        fetchSubscriptionProductCalled = false
-        fetchSubscriptionProductCallCount = 0
-
-        purchaseSubscriptionCalled = false
-        purchaseSubscriptionCallCount = 0
-
-        restorePurchasesCalled = false
-        restorePurchasesCallCount = 0
-
-        isSubscribedCalled = false
-        isSubscribedCallCount = 0
-
-        getCurrentSubscriptionStatusCalled = false
-        getCurrentSubscriptionStatusCallCount = 0
-
-        startTransactionListenerCalled = false
-        startTransactionListenerCallCount = 0
-
-        fetchSubscriptionProductReturnValue = nil
-        fetchSubscriptionProductError = nil
-        purchaseSubscriptionReturnValue = nil
-        purchaseSubscriptionError = nil
-        restorePurchasesError = nil
-        isSubscribedReturnValue = false
-        getCurrentSubscriptionStatusReturnValue = nil
     }
 }

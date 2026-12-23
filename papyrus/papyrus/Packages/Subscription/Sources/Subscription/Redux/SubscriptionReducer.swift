@@ -30,15 +30,6 @@ public let subscriptionReducer: Reducer<SubscriptionState, SubscriptionAction> =
         newState.isLoading = false
         newState.error = error
 
-    case .purchaseSucceeded:
-        newState.isLoading = false
-        newState.isSubscribed = true
-        newState.error = nil
-
-    case .restoreSucceeded:
-        newState.isLoading = false
-        newState.error = nil
-
     case .checkSubscriptionStatus:
         newState.isLoading = true
 

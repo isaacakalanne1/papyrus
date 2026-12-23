@@ -16,7 +16,6 @@ struct BackgroundImagePickerRow: View {
     @State private var deletingId: UUID? = nil
     @State private var isDeleteDialogPresented = false
 
-    var selectedFontName: String { store.state.selectedFontName }
     var backgroundImages: [BackgroundImageEntry] { store.state.backgroundImages }
     var selectedId: UUID? { store.state.selectedBackgroundImageId }
 

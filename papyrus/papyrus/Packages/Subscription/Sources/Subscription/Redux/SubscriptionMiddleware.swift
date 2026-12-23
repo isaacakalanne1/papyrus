@@ -54,9 +54,7 @@ public let subscriptionMiddleware: Middleware<SubscriptionState, SubscriptionAct
 
     case .productLoaded,
          .productLoadFailed,
-         .purchaseSucceeded,
          .purchaseFailed,
-         .restoreSucceeded,
          .restoreFailed,
          .subscriptionStatusUpdated,
          .clearError:

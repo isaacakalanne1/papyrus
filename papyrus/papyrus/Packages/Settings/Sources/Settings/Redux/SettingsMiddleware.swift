@@ -17,8 +17,7 @@ public let settingsMiddleware: Middleware<SettingsState, SettingsAction, Setting
          .addBackgroundImage,
          .selectBackgroundImage,
          .deleteBackgroundImage,
-         .setBackgroundImageUsage,
-         .setSentenceCount:
+         .setBackgroundImageUsage:
         return .saveSettings
     case .loadSettings:
         do {

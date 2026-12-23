@@ -96,7 +96,6 @@
         func purchase(product _: Product) async throws -> Transaction { throw SubscriptionError.purchaseFailed }
         func restorePurchases() async throws -> [Transaction] { [] }
         func checkSubscriptionStatus() async -> Bool { false }
-        func currentSubscription() async -> Product.SubscriptionInfo.Status? { nil }
         func startTransactionListener() async {}
     }
 

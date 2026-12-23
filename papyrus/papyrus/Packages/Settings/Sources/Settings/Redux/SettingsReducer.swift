@@ -24,8 +24,6 @@ public let settingsReducer: Reducer<SettingsState, SettingsAction> = { state, ac
         }
     case let .setBackgroundImageUsage(contexts):
         newState.backgroundImageUsage = contexts
-    case let .setSentenceCount(count):
-        newState.sentenceCount = count
     case let .onLoadedSettings(settings):
         newState = settings
     case .loadSettings,
