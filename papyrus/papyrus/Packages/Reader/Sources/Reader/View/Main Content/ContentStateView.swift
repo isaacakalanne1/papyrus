@@ -10,17 +10,12 @@ import SwiftUI
 struct ContentStateView: View {
     @EnvironmentObject var store: ReaderStore
 
-    let startScrollOffsetTimer: () -> Void
-
     var body: some View {
         switch store.state.contentState {
         case .welcome:
             WelcomeView()
         case let .story(story):
-            StoryContentView(
-                story: story,
-                startScrollOffsetTimer: startScrollOffsetTimer
-            )
+            StoryContentView(story: story)
         case let .interactiveStory(story):
             InteractiveContentView(story: story)
         }

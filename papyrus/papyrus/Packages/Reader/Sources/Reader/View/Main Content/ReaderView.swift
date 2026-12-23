@@ -12,9 +12,7 @@ import UIKit
 
 struct ReaderView: View {
     @EnvironmentObject var store: ReaderStore
-    @Environment(\.papyrusColorScheme) private var colorScheme
     @FocusState private var focusedField: ReaderField?
-    @State private var scrollOffsetTimer: Timer?
 
     private var activeColorScheme: PapyrusColorScheme {
         store.state.settingsState.selectedColorSchemeName.scheme
@@ -58,9 +56,7 @@ struct ReaderView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
 
-                ContentStateView(
-                    startScrollOffsetTimer: startScrollOffsetTimer
-                )
+                ContentStateView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .scrollBounceBehavior(.basedOnSize)
                 .animation(.easeInOut(duration: 0.4), value: store.state.isLoading)
@@ -89,7 +85,7 @@ struct ReaderView: View {
             // Modal overlay for both menu and settings
             ModalOverlay(
                 isPresented: store.state.menuStatus != .closed,
-                opacity: calculateOverlayOpacity(),
+                opacity: store.state.menuOverlayOpacity,
                 onDismiss: {
                     store.dispatch(.setMenuStatus(.closed))
                 }
@@ -131,57 +127,6 @@ struct ReaderView: View {
                 store.dispatch(.setFocusedField(newValue))
             }
         }
-    }
-
-    private func startScrollOffsetTimer() {
-        scrollOffsetTimer?.invalidate()
-        scrollOffsetTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { _ in
-            DispatchQueue.main.async {
-                if let story = store.state.story,
-                   abs(store.state.currentScrollOffset - story.scrollOffset) > 1
-                {
-                    store.dispatch(.updateScrollOffset(store.state.currentScrollOffset))
-                }
-            }
-        }
-    }
-
-    private func calculateOverlayOpacity() -> Double {
-        var opacity: Double = 0
-        let dragOffset = store.state.dragOffset
-        let menuStatus = store.state.menuStatus
-
-        switch menuStatus {
-        case .storyOpen:
-            // When menu is open
-            if dragOffset < 0 {
-                // Closing menu (dragging left)
-                opacity = 0.3 * (1 + dragOffset / 280.0)
-            } else {
-                opacity = 0.3
-            }
-
-        case .settingsOpen:
-            // When settings is open
-            if dragOffset > 0 {
-                // Closing settings (dragging right)
-                opacity = 0.3 * (1 - dragOffset / 280.0)
-            } else {
-                opacity = 0.3
-            }
-
-        case .closed:
-            // When both are closed, calculate based on drag direction
-            if dragOffset > 0 {
-                // Opening menu (dragging right)
-                opacity = Double(dragOffset / 280.0) * 0.3
-            } else if dragOffset < 0 {
-                // Opening settings (dragging left)
-                opacity = Double(abs(dragOffset) / 280.0) * 0.3
-            }
-        }
-
-        return max(0, min(opacity, 0.3))
     }
 }
 

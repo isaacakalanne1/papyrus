@@ -545,7 +545,6 @@ class ReaderMiddlewareTests {
             .setDragOffset(100),
             .setIsSequelMode(true),
             .setCurrentScrollOffset(200),
-            .setScrollViewHeight(300),
         ]
 
         for action in noOpActions {

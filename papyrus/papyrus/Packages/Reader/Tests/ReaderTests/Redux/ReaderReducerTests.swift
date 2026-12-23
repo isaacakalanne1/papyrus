@@ -730,19 +730,6 @@ class ReaderReducerTests {
         #expect(newState == expectedState)
     }
 
-    @Test
-    func setScrollViewHeight() {
-        let initialState = ReaderState.arrange
-        var expectedState = initialState
-        expectedState.scrollViewHeight = 800.0
-
-        let newState = readerReducer(
-            initialState,
-            .setScrollViewHeight(800.0)
-        )
-        #expect(newState == expectedState)
-    }
-
     // MARK: - canCreateChapter Computed Property Tests
 
     @Test
