@@ -63,12 +63,13 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
         }
 
     case let .onGenerated(step, story):
+        // Don't bring back a story that was deleted while it was being generated.
+        guard !state.deletedStoryIds.contains(story.id) else { return nil }
         if let nextStep = step.next(for: story) {
             return .generate(nextStep, story)
         }
-        // Don't save a chapter that finishes after the user has switched to another story.
-        if step == .chapter, state.story?.id != story.id { return nil }
-        return .saveStory(story)
+        // Save the reducer's copy, which keeps changes made while the story was being generated.
+        return .saveStory(state.loadedStory(withId: story.id) ?? story)
 
     case let .retryGeneration(retryAction):
         return retryAction

@@ -124,11 +124,92 @@ struct StoryCreationStepTests {
         let environment = makeEnvironment()
         let run = await dispatch(.createSequel, to: ReaderState(story: original), environment)
 
-        #expect(run.steps == [.plotSummary, .chapterBreakdown, .chapterSummaries, .chapter])
+        #expect(run.steps == [.plotSummary, .chapterBreakdown, .chapterSummaries, .storyDetails, .title, .chapter])
         expectFinished(run.state)
         #expect(run.state.story == original)
         #expect(run.state.sequelStory?.prequelIds == [original.id])
         #expect(run.state.sequelStory?.chapters.count == 1)
+    }
+
+    @Test
+    func createSequel_savesFinishedSequel() async throws {
+        let original = Story(maxNumberOfChapters: 5, title: "Original", chapters: [Chapter(content: "One")])
+        let environment = makeEnvironment()
+        let run = await dispatch(.createSequel, to: ReaderState(story: original), environment)
+
+        let sequel = try #require(run.state.sequelStory)
+        #expect(environment.saveStoryCallHistory == [original, sequel])
+        #expect(environment.saveStoryWithRelationshipsCalledWith == sequel)
+    }
+
+    @Test
+    func createChapter_afterSwitchingStory_savesItWithoutOverwritingNewerState() async throws {
+        let story = makeStoryWithOneChapter()
+        let other = Story(title: "Other")
+        let environment = makeEnvironment()
+        environment.duringCreateChapter = [.updateScrollOffset(120), .updateStoryTitle(story, "Renamed"), .setStory(other)]
+        let run = await dispatch(
+            .createChapter(story),
+            to: ReaderState(loadedStories: [story, other], story: story),
+            environment
+        )
+
+        var expected = story
+        expected.scrollOffset = 120
+        expected.title = "Renamed"
+        expected.chapters.append(PipelineEnvironment.newChapter)
+        #expect(run.state.story == other)
+        #expect(run.state.loadedStories == [expected, other])
+        #expect(environment.saveStoryWithRelationshipsCalledWith == expected)
+    }
+
+    @Test
+    func createChapter_whileReading_keepsNewerState() async {
+        let story = makeStoryWithOneChapter()
+        let environment = makeEnvironment()
+        environment.duringCreateChapter = [.updateScrollOffset(120)]
+        let run = await dispatch(
+            .createChapter(story),
+            to: ReaderState(loadedStories: [story], story: story),
+            environment
+        )
+
+        #expect(run.state.story?.scrollOffset == 120)
+        #expect(run.state.story?.chapters.count == 2)
+        #expect(environment.saveStoryWithRelationshipsCalledWith == run.state.story)
+    }
+
+    @Test
+    func createChapter_storyDeletedMeanwhile_doesNotBringItBack() async {
+        let story = makeStoryWithOneChapter()
+        let environment = makeEnvironment()
+        environment.duringCreateChapter = [.onDeletedStory(story.id)]
+        let run = await dispatch(
+            .createChapter(story),
+            to: ReaderState(loadedStories: [story], story: story),
+            environment
+        )
+
+        expectFinished(run.state)
+        #expect(run.state.loadedStories.isEmpty)
+        #expect(!environment.saveStoryCalled)
+    }
+
+    @Test
+    func createStory_deletedMidPipeline_stopsWithoutSaving() async throws {
+        let environment = makeEnvironment()
+        let state = readerReducer(ReaderState(), .createStory(.story))
+        let story = try #require(state.story)
+        let run = await dispatch(
+            .onGenerated(.theme, story),
+            to: readerReducer(state, .onDeletedStory(story.id)),
+            environment
+        )
+
+        #expect(run.steps.isEmpty)
+        expectFinished(run.state)
+        #expect(run.state.loadedStories.isEmpty)
+        #expect(!environment.saveStoryCalled)
     }
 
     @Test
@@ -182,7 +263,7 @@ struct StoryCreationStepTests {
     private func dispatch(
         _ action: ReaderAction,
         to initialState: ReaderState,
-        _ environment: MockReaderEnvironment
+        _ environment: PipelineEnvironment
     ) async -> (state: ReaderState, steps: [StoryCreationStep]) {
         var state = initialState
         var steps: [StoryCreationStep] = []
@@ -191,12 +272,26 @@ struct StoryCreationStepTests {
             if case let .generate(step, _) = action { steps.append(step) }
             state = readerReducer(state, action)
             nextAction = await readerMiddleware(state, action, environment)
+            if case .generate(.chapter, _) = action, case .onGenerated = nextAction {
+                for userAction in environment.duringCreateChapter {
+                    state = readerReducer(state, userAction)
+                }
+            }
         }
         return (state, steps)
     }
 
     private func makeEnvironment() -> PipelineEnvironment {
         PipelineEnvironment()
+    }
+
+    private func makeStoryWithOneChapter() -> Story {
+        Story(
+            chapterSummaries: [ChapterSummary(chapterNumber: 1, summary: "Summary")],
+            maxNumberOfChapters: 5,
+            title: "Story",
+            chapters: [Chapter(content: "One")]
+        )
     }
 
     private func expectFinished(_ state: ReaderState) {
@@ -208,6 +303,11 @@ struct StoryCreationStepTests {
 
 /// Adds the content later steps depend on; every other step returns the story unchanged.
 private final class PipelineEnvironment: MockReaderEnvironment, @unchecked Sendable {
+    static let newChapter = Chapter(content: "Chapter")
+
+    /// What the user does while a chapter is being written.
+    var duringCreateChapter: [ReaderAction] = []
+
     override func parseChapterSummaries(story: Story) async throws -> Story {
         var story = try await super.parseChapterSummaries(story: story)
         story.chapterSummaries = [ChapterSummary(chapterNumber: 1, summary: "Summary")]
@@ -216,7 +316,7 @@ private final class PipelineEnvironment: MockReaderEnvironment, @unchecked Senda
 
     override func createChapter(story: Story) async throws -> Story {
         var story = try await super.createChapter(story: story)
-        story.chapters.append(Chapter(content: "Chapter"))
+        story.chapters.append(Self.newChapter)
         return story
     }
 }

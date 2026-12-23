@@ -76,6 +76,9 @@ class ReaderReducerTests {
             mainCharacter: "Original Character",
             setting: "Original Setting",
             chapterIndex: 1,
+            maxNumberOfChapters: 2,
+            scrollOffset: 50,
+            sequelIds: [UUID()],
             title: "Original Story",
             chapters: [Chapter(content: "One"), Chapter(content: "Two")]
         )
@@ -99,7 +102,11 @@ class ReaderReducerTests {
         expectedSequel.perspective = .firstPerson
         expectedSequel.chapters = []
         expectedSequel.chapterIndex = 0
+        expectedSequel.maxNumberOfChapters = 0
+        expectedSequel.scrollOffset = 0
         expectedSequel.prequelIds = [originalStory.id]
+        expectedSequel.sequelIds = []
+        expectedSequel.title = ""
 
         var expectedState = initialState
         expectedState.isLoading = true
@@ -264,10 +271,10 @@ class ReaderReducerTests {
     }
 
     @Test
-    func onGenerated_chapter_updatesExistingInLoadedStories() {
+    func onGenerated_chapter_onlyAddsChaptersToLoadedStory() {
         let storyId = UUID()
-        let existingStory = Story(id: storyId, title: "Old Title")
-        let updatedStory = Story(id: storyId, title: "New Title")
+        let existingStory = Story(id: storyId, scrollOffset: 120, title: "Renamed")
+        let updatedStory = Story(id: storyId, title: "Old Title", chapters: [Chapter(content: "One")])
 
         let initialState = ReaderState.arrange(
             loadedStories: [existingStory],
@@ -277,7 +284,7 @@ class ReaderReducerTests {
         var expectedState = initialState
         expectedState.isLoading = false
         expectedState.loadingStep = .idle
-        expectedState.loadedStories = [updatedStory]
+        expectedState.loadedStories[0].chapters = updatedStory.chapters
 
         let newState = readerReducer(initialState, .onGenerated(.chapter, updatedStory))
 
@@ -353,6 +360,7 @@ class ReaderReducerTests {
 
         var expectedState = initialState
         expectedState.loadedStories = [storyToKeep]
+        expectedState.deletedStoryIds = [storyIdToDelete]
 
         let newState = readerReducer(initialState, .onDeletedStory(storyIdToDelete))
 
@@ -372,6 +380,7 @@ class ReaderReducerTests {
         var expectedState = initialState
         expectedState.loadedStories = []
         expectedState.story = nil
+        expectedState.deletedStoryIds = [storyIdToDelete]
 
         let newState = readerReducer(initialState, .onDeletedStory(storyIdToDelete))
 
@@ -387,7 +396,8 @@ class ReaderReducerTests {
         let initialState = ReaderState.arrange(story: currentStory)
 
         var expectedState = initialState
-        // No changes expected when deleting a different story
+        // The current story is kept when deleting a different one
+        expectedState.deletedStoryIds = [deletedStoryId]
 
         let newState = readerReducer(initialState, .onDeletedStory(deletedStoryId))
 
