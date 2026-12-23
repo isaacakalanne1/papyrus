@@ -32,18 +32,40 @@ jobs:
           id=$(xcrun simctl list devices available iPhone -j | jq -r '[.devices[][]][0].udid')
           echo "SIMULATOR_ID=$id" >> "$GITHUB_ENV"
 
-      - name: Run UI tests
+      - name: Build
         run: |
-          set -o pipefail
-          xcodebuild test \
+          xcodebuild build-for-testing \
             -project papyrus.xcodeproj \
             -scheme papyrus \
             -testPlan papyrusUITestplan \
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-            -resultBundlePath "$RUNNER_TEMP/UITests.xcresult" \
-            -retry-tests-on-failure \
-            -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO
+
+      # After the build, so the two don't compete for CPU: the test runner gives up on a simulator
+      # that is still starting ("Timed out waiting for AX loaded notification").
+      - name: Boot the simulator
+        run: xcrun simctl bootstatus "$SIMULATOR_ID" -b
+
+      - name: Run UI tests
+        run: |
+          set -o pipefail
+          run_tests() {
+            rm -rf "$RUNNER_TEMP/UITests.xcresult"
+            xcodebuild test-without-building \
+              -project papyrus.xcodeproj \
+              -scheme papyrus \
+              -testPlan papyrusUITestplan \
+              -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+              -resultBundlePath "$RUNNER_TEMP/UITests.xcresult" \
+              -retry-tests-on-failure \
+              -test-iterations 2 \
+              CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/ui-tests.log"
+          }
+          run_tests && exit 0
+          # Start again only if the runner never got going. A failing test still fails the job.
+          if grep -q "Test Case .* started" "$RUNNER_TEMP/ui-tests.log"; then exit 1; fi
+          echo "::warning::No test started, so running the UI tests once more."
+          run_tests
 
       - name: Upload test results
         if: failure()

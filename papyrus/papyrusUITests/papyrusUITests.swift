@@ -10,7 +10,8 @@ import XCTest
 /// Runs the app with `-uiTesting`, which swaps in stubbed AI, subscription and storage
 /// so every launch starts from an empty, offline state.
 final class papyrusUITests: XCTestCase {
-    private let timeout: TimeInterval = 10
+    /// Generous because CI simulators can take over 10 seconds to update; waits end as soon as they succeed.
+    private let timeout: TimeInterval = 60
     private var app: XCUIApplication!
 
     override func setUpWithError() throws {
@@ -117,13 +118,8 @@ final class papyrusUITests: XCTestCase {
     private func createStory() {
         openNewStoryForm()
 
-        let mainCharacter = element("newStoryForm.mainCharacter")
-        mainCharacter.tap()
-        mainCharacter.typeText("Ada Lovelace")
-
-        let setting = element("newStoryForm.settingDetails")
-        setting.tap()
-        setting.typeText("a clockwork city")
+        type("Ada Lovelace", into: element("newStoryForm.mainCharacter"))
+        type("a clockwork city", into: element("newStoryForm.settingDetails"))
 
         let done = app.buttons["Done"]
         if done.exists { done.tap() }
@@ -131,6 +127,13 @@ final class papyrusUITests: XCTestCase {
         element("primaryButton.createStory").tap()
 
         XCTAssertTrue(element("story.content").waitForExistence(timeout: timeout))
+    }
+
+    private func type(_ text: String, into field: XCUIElement) {
+        field.tap()
+        let isFocused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        wait(for: [isFocused], timeout: timeout)
+        field.typeText(text)
     }
 
     /// The first tap writes chapter 2 in the background; the second moves to it.
