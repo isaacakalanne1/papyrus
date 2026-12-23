@@ -5,114 +5,77 @@
 //  Created by Isaac Akalanne on 04/10/2025.
 //
 
-import Foundation
 import StoreKit
-
-public enum SubscriptionError: Error {
-    case productNotFound
-    case purchaseFailed
-    case verificationFailed
-    case unknown
-}
+import UIKit
 
 public protocol SubscriptionServiceProtocol: Sendable {
-    func fetchProducts() async throws -> [Product]
-    func purchase(product: Product) async throws -> Transaction
-    func restorePurchases() async throws -> [Transaction]
-    func checkSubscriptionStatus() async -> Bool
+    func loadProduct() async throws -> SubscriptionProduct
+    func purchase() async throws -> PurchaseOutcome
+    func isSubscribed() async -> Bool
     func startTransactionListener() async
 }
 
-public class SubscriptionService: SubscriptionServiceProtocol, @unchecked Sendable {
+@MainActor
+public final class SubscriptionService: SubscriptionServiceProtocol {
     private let productId = "com.papyrus.monthly.subscription"
-    private var updateListenerTask: Task<Void, Error>?
+    private var product: Product?
 
-    public init() {}
+    public nonisolated init() {}
 
-    deinit {
-        updateListenerTask?.cancel()
+    public func loadProduct() async throws -> SubscriptionProduct {
+        try await SubscriptionProduct(displayPrice: storeKitProduct().displayPrice)
     }
 
-    public func startTransactionListener() async {
-        for await result in Transaction.updates {
-            do {
-                let transaction = try checkVerified(result)
-                await transaction.finish()
-            } catch {
-                print("Transaction verification failed: \(error)")
+    public func purchase() async throws -> PurchaseOutcome {
+        let product = try await storeKitProduct()
+
+        switch try await confirmPurchase(of: product) {
+        case let .success(result):
+            guard case let .verified(transaction) = result else {
+                throw SubscriptionError.verificationFailed
             }
+            await transaction.finish()
+            return .purchased
+        case .pending:
+            return .pending
+        case .userCancelled:
+            return .cancelled
+        @unknown default:
+            return .cancelled
         }
     }
 
-    public func fetchProducts() async throws -> [Product] {
-        do {
-            let products = try await Product.products(for: [productId])
-            guard !products.isEmpty else {
-                throw SubscriptionError.productNotFound
-            }
-            return products
-        } catch {
-            throw SubscriptionError.productNotFound
-        }
-    }
-
-    public func purchase(product: Product) async throws -> Transaction {
-        do {
-            let result = try await product.purchase()
-
-            switch result {
-            case let .success(verification):
-                let transaction = try checkVerified(verification)
-                await transaction.finish()
-                return transaction
-            case .userCancelled:
-                throw SubscriptionError.purchaseFailed
-            case .pending:
-                throw SubscriptionError.purchaseFailed
-            @unknown default:
-                throw SubscriptionError.unknown
-            }
-        } catch {
-            throw SubscriptionError.purchaseFailed
-        }
-    }
-
-    public func restorePurchases() async throws -> [Transaction] {
-        var restoredTransactions: [Transaction] = []
-
+    public func isSubscribed() async -> Bool {
         for await result in Transaction.currentEntitlements {
-            do {
-                let transaction = try checkVerified(result)
-                restoredTransactions.append(transaction)
-                await transaction.finish()
-            } catch {
-                print("Transaction verification failed: \(error)")
-            }
-        }
-
-        return restoredTransactions
-    }
-
-    public func checkSubscriptionStatus() async -> Bool {
-        for await result in Transaction.currentEntitlements {
-            do {
-                let transaction = try checkVerified(result)
-                if transaction.productID == productId {
-                    return true
-                }
-            } catch {
-                continue
+            if case let .verified(transaction) = result, transaction.productID == productId {
+                return true
             }
         }
         return false
     }
 
-    private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
-        switch result {
-        case .unverified:
-            throw SubscriptionError.verificationFailed
-        case let .verified(safe):
-            return safe
+    public func startTransactionListener() async {
+        for await result in Transaction.updates {
+            if case let .verified(transaction) = result {
+                await transaction.finish()
+            }
         }
+    }
+
+    // MARK: - Private
+
+    private func storeKitProduct() async throws -> Product {
+        if let product { return product }
+        guard let loaded = try await Product.products(for: [productId]).first else {
+            throw SubscriptionError.productNotFound
+        }
+        product = loaded
+        return loaded
+    }
+
+    private func confirmPurchase(of product: Product) async throws -> Product.PurchaseResult {
+        let activeScene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive }
+        guard let activeScene else { return try await product.purchase() }
+        return try await product.purchase(confirmIn: activeScene)
     }
 }

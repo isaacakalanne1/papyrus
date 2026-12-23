@@ -5,134 +5,62 @@
 //  Created by Isaac Akalanne on 04/10/2025.
 //
 
-import Foundation
-import StoreKit
-@testable import Subscription
-@testable import SubscriptionMocks
+import Subscription
+import SubscriptionMocks
 import Testing
 
 @MainActor
-class SubscriptionMiddlewareTests {
-    // MARK: - Product Loading Tests
+struct SubscriptionMiddlewareTests {
+    private let environment = MockSubscriptionEnvironment()
+    private let error = SubscriptionError.productNotFound
 
-    // Note: loadProduct success test is omitted because Product cannot be initialized in unit tests
-    // This would need to be tested in integration tests with real StoreKit products
-
-    @Test
-    func loadProduct_failure_returnsProductLoadFailed() async {
-        let state = SubscriptionState.arrange
-        let environment = MockSubscriptionEnvironment()
-        let error = SubscriptionTestError("Fetch failed")
-        environment.fetchSubscriptionProductError = error
-
-        let result = await subscriptionMiddleware(state, .loadProduct, environment)
-
-        #expect(environment.fetchSubscriptionProductCalled)
-        #expect(result == .productLoadFailed(error.localizedDescription))
-    }
-
-    // MARK: - Purchase Tests
-
-    @Test
-    func purchaseSubscription_success_returnsCheckSubscriptionStatus() async {
-        let state = SubscriptionState.arrange
-        let environment = MockSubscriptionEnvironment()
-
-        let result = await subscriptionMiddleware(state, .purchaseSubscription, environment)
-
-        #expect(environment.purchaseSubscriptionCalled)
-        #expect(result == .checkSubscriptionStatus)
+    private func result(of action: SubscriptionAction) async -> SubscriptionAction? {
+        await subscriptionMiddleware(SubscriptionState(), action, environment)
     }
 
     @Test
-    func purchaseSubscription_failure_returnsPurchaseFailed() async {
-        let state = SubscriptionState.arrange
-        let environment = MockSubscriptionEnvironment()
-        let error = SubscriptionTestError("Purchase failed")
-        environment.purchaseSubscriptionError = error
-
-        let result = await subscriptionMiddleware(state, .purchaseSubscription, environment)
-
-        #expect(environment.purchaseSubscriptionCalled)
-        #expect(result == .purchaseFailed(error.localizedDescription))
-    }
-
-    // MARK: - Restore Purchases Tests
-
-    @Test
-    func restorePurchases_success_returnsCheckSubscriptionStatus() async {
-        let state = SubscriptionState.arrange
-        let environment = MockSubscriptionEnvironment()
-
-        let result = await subscriptionMiddleware(state, .restorePurchases, environment)
-
-        #expect(environment.restorePurchasesCalled)
-        #expect(result == .checkSubscriptionStatus)
+    func loadProduct_success() async {
+        #expect(await result(of: .loadProduct) == .productLoaded(.arrange))
     }
 
     @Test
-    func restorePurchases_failure_returnsRestoreFailed() async {
-        let state = SubscriptionState.arrange
-        let environment = MockSubscriptionEnvironment()
-        let error = SubscriptionTestError("Restore failed")
-        environment.restorePurchasesError = error
+    func loadProduct_failure_showsReadableMessage() async {
+        environment.loadProductResult = .failure(error)
 
-        let result = await subscriptionMiddleware(state, .restorePurchases, environment)
-
-        #expect(environment.restorePurchasesCalled)
-        #expect(result == .restoreFailed(error.localizedDescription))
+        #expect(await result(of: .loadProduct)
+            == .productLoadFailed("The subscription isn't available right now. Please try again later."))
     }
 
-    // MARK: - Check Subscription Status Tests
+    @Test(arguments: [PurchaseOutcome.purchased, .cancelled, .pending])
+    func purchaseSubscription_passesOnOutcome(outcome: PurchaseOutcome) async {
+        environment.purchaseSubscriptionResult = .success(outcome)
 
-    // Note: checkSubscriptionStatus success tests are omitted because Product cannot be initialized in unit tests
-    // These would need to be tested in integration tests with real StoreKit products
-
-    @Test
-    func checkSubscriptionStatus_checkFailure_returnsStatusUpdatedFalse() async {
-        let state = SubscriptionState.arrange
-        let environment = MockSubscriptionEnvironment()
-        environment.checkSubscriptionStatusError = SubscriptionTestError("Check failed")
-
-        let result = await subscriptionMiddleware(state, .checkSubscriptionStatus, environment)
-
-        #expect(environment.checkSubscriptionStatusCalled)
-        #expect(result == .subscriptionStatusUpdated(isSubscribed: false, status: nil))
+        #expect(await result(of: .purchaseSubscription) == .purchaseFinished(outcome))
     }
 
     @Test
-    func checkSubscriptionStatus_fetchProductFailure_returnsStatusUpdatedFalse() async {
-        let state = SubscriptionState.arrange
-        let environment = MockSubscriptionEnvironment()
-        environment.checkSubscriptionStatusReturnValue = true
-        environment.fetchSubscriptionProductError = SubscriptionTestError("Fetch failed")
+    func purchaseSubscription_failure() async {
+        environment.purchaseSubscriptionResult = .failure(error)
 
-        let result = await subscriptionMiddleware(state, .checkSubscriptionStatus, environment)
-
-        #expect(environment.checkSubscriptionStatusCalled)
-        #expect(environment.fetchSubscriptionProductCalled)
-        #expect(result == .subscriptionStatusUpdated(isSubscribed: false, status: nil))
+        #expect(await result(of: .purchaseSubscription) == .purchaseFailed(error.localizedDescription))
     }
 
-    // MARK: - No-op Actions Tests
+    @Test(arguments: [true, false])
+    func checkSubscriptionStatus(isSubscribed: Bool) async {
+        environment.checkSubscriptionStatusReturnValue = isSubscribed
 
-    @Test
-    func noOpActions_returnNil() async {
-        let state = SubscriptionState.arrange
-        let environment = MockSubscriptionEnvironment()
+        #expect(await result(of: .checkSubscriptionStatus) == .subscriptionStatusUpdated(isSubscribed: isSubscribed))
+    }
 
-        let noOpActions: [SubscriptionAction] = [
-            .productLoadFailed("Error"),
-            .purchaseFailed("Error"),
-            .restoreFailed("Error"),
-            .subscriptionStatusUpdated(isSubscribed: true, status: nil),
-            .clearError,
-        ]
-        // Note: .productLoaded(Product()) is omitted because Product cannot be initialized in unit tests
-
-        for action in noOpActions {
-            let result = await subscriptionMiddleware(state, action, environment)
-            #expect(result == nil)
-        }
+    @Test(arguments: [
+        .productLoaded(.arrange),
+        .productLoadFailed("Error"),
+        .purchaseFinished(.purchased),
+        .purchaseFailed("Error"),
+        .subscriptionStatusUpdated(isSubscribed: true),
+        .clearError,
+    ] as [SubscriptionAction])
+    func finishedActions_doNothingMore(action: SubscriptionAction) async {
+        #expect(await result(of: action) == nil)
     }
 }

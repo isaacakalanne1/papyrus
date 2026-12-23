@@ -13,49 +13,25 @@ public let subscriptionMiddleware: Middleware<SubscriptionState, SubscriptionAct
     switch action {
     case .loadProduct:
         do {
-            let product = try await environment.fetchSubscriptionProduct()
-            return .productLoaded(product)
+            return try await .productLoaded(environment.loadProduct())
         } catch {
             return .productLoadFailed(error.localizedDescription)
         }
 
     case .purchaseSubscription:
         do {
-            try await environment.purchaseSubscription()
-            return .checkSubscriptionStatus
+            return try await .purchaseFinished(environment.purchaseSubscription())
         } catch {
             return .purchaseFailed(error.localizedDescription)
         }
 
-    case .restorePurchases:
-        do {
-            try await environment.restorePurchases()
-            return .checkSubscriptionStatus
-        } catch {
-            return .restoreFailed(error.localizedDescription)
-        }
-
     case .checkSubscriptionStatus:
-        do {
-            let isSubscribed = try await environment.checkSubscriptionStatus()
-            let product = try await environment.fetchSubscriptionProduct()
-            let status = try await product.subscription?.status.first(where: { status in
-                switch status.state {
-                case .subscribed, .inBillingRetryPeriod:
-                    return true
-                default:
-                    return false
-                }
-            })
-            return .subscriptionStatusUpdated(isSubscribed: isSubscribed, status: status)
-        } catch {
-            return .subscriptionStatusUpdated(isSubscribed: false, status: nil)
-        }
+        return await .subscriptionStatusUpdated(isSubscribed: environment.checkSubscriptionStatus())
 
     case .productLoaded,
          .productLoadFailed,
+         .purchaseFinished,
          .purchaseFailed,
-         .restoreFailed,
          .subscriptionStatusUpdated,
          .clearError:
         return nil

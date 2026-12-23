@@ -5,229 +5,86 @@
 //  Created by Isaac Akalanne on 04/10/2025.
 //
 
-import Foundation
 import Settings
 import SettingsMocks
-import StoreKit
-@testable import Subscription
-@testable import SubscriptionMocks
+import Subscription
+import SubscriptionMocks
 import Testing
 
-class SubscriptionEnvironmentTests {
-    // MARK: - Test Properties
+struct SubscriptionEnvironmentTests {
+    private let service = MockSubscriptionService()
+    private let settings = MockSettingsEnvironment()
+    private let environment: SubscriptionEnvironment
 
-    private var mockRepository: MockSubscriptionRepository!
-    private var mockSettingsEnvironment: MockSettingsEnvironment!
-    private var subscriptionEnvironment: SubscriptionEnvironment!
-
-    // MARK: - Setup
-
-    init() async throws {
-        mockRepository = MockSubscriptionRepository()
-        mockSettingsEnvironment = MockSettingsEnvironment()
-        subscriptionEnvironment = SubscriptionEnvironment(
-            repository: mockRepository,
-            settingsEnvironment: mockSettingsEnvironment
-        )
+    init() {
+        settings.loadSettingsReturnValue = SettingsState()
+        environment = SubscriptionEnvironment(service: service, settingsEnvironment: settings)
     }
 
-    // MARK: - fetchSubscriptionProduct Tests
+    // MARK: - Product
 
     @Test
-    func fetchSubscriptionProduct_failure() async throws {
-        // Given
-        let expectedError = SubscriptionError.productNotFound
-        mockRepository.fetchSubscriptionProductError = expectedError
+    func loadProduct_returnsProduct() async throws {
+        #expect(try await environment.loadProduct() == .arrange)
+    }
 
-        // When & Then
-        await #expect(throws: SubscriptionError.self) {
-            try await subscriptionEnvironment.fetchSubscriptionProduct()
+    // MARK: - Purchase
+
+    @Test
+    func purchase_completed_savesSubscription() async throws {
+        service.purchaseResult = .success(.purchased)
+
+        #expect(try await environment.purchaseSubscription() == .purchased)
+        #expect(settings.saveSettingsCalledWith?.isSubscribed == true)
+    }
+
+    @Test(arguments: [PurchaseOutcome.cancelled, .pending])
+    func purchase_notCompleted_leavesSettingsAlone(outcome: PurchaseOutcome) async throws {
+        service.purchaseResult = .success(outcome)
+
+        #expect(try await environment.purchaseSubscription() == outcome)
+        #expect(!settings.saveSettingsCalled)
+    }
+
+    @Test
+    func purchase_failed_passesOnErrorAndLeavesSettingsAlone() async {
+        service.purchaseResult = .failure(SubscriptionError.verificationFailed)
+
+        await #expect(throws: SubscriptionError.verificationFailed) {
+            try await environment.purchaseSubscription()
         }
+        #expect(!settings.saveSettingsCalled)
+    }
 
-        #expect(mockRepository.fetchSubscriptionProductCalled)
-        #expect(mockRepository.fetchSubscriptionProductCallCount == 1)
+    // MARK: - Status
+
+    @Test(arguments: [true, false])
+    func checkSubscriptionStatus_savesAndReturnsStatus(isSubscribed: Bool) async {
+        service.isSubscribedReturnValue = isSubscribed
+        settings.loadSettingsReturnValue = SettingsState(isSubscribed: !isSubscribed)
+
+        #expect(await environment.checkSubscriptionStatus() == isSubscribed)
+        #expect(settings.saveSettingsCalledWith?.isSubscribed == isSubscribed)
     }
 
     @Test
-    func purchaseSubscription_failure() async throws {
-        // Given
-        let expectedError = SubscriptionError.purchaseFailed
-        mockRepository.purchaseSubscriptionError = expectedError
+    func checkSubscriptionStatus_settingsUnavailable_stillReturnsStatus() async {
+        service.isSubscribedReturnValue = true
+        settings.loadSettingsError = SettingsTestError("Load failed")
 
-        // When & Then
-        await #expect(throws: SubscriptionError.self) {
-            try await subscriptionEnvironment.purchaseSubscription()
-        }
-
-        #expect(mockRepository.purchaseSubscriptionCalled)
-        #expect(mockRepository.purchaseSubscriptionCallCount == 1)
-        // Settings should not be updated on purchase failure
-        #expect(!mockSettingsEnvironment.saveSettingsCalled)
+        #expect(await environment.checkSubscriptionStatus())
+        #expect(!settings.saveSettingsCalled)
     }
 
-    // MARK: - restorePurchases Tests
+    // MARK: - App launch
 
     @Test
-    func restorePurchases_success() async throws {
-        // Given
-        let mockSettings = SettingsState()
-        mockRepository.isSubscribedReturnValue = true
-        mockSettingsEnvironment.loadSettingsReturnValue = mockSettings
+    func loadSubscriptionOnInit_savesStatusAndListensForTransactions() async {
+        service.isSubscribedReturnValue = true
 
-        // When
-        try await subscriptionEnvironment.restorePurchases()
+        await environment.loadSubscriptionOnInit()
 
-        // Then
-        #expect(mockRepository.restorePurchasesCalled)
-        #expect(mockRepository.restorePurchasesCallCount == 1)
-        #expect(mockRepository.isSubscribedCalled)
-        #expect(mockSettingsEnvironment.loadSettingsCalled)
-        #expect(mockSettingsEnvironment.saveSettingsCalled)
-    }
-
-    @Test
-    func restorePurchases_failure() async throws {
-        // Given
-        let expectedError = SubscriptionError.unknown
-        mockRepository.restorePurchasesError = expectedError
-
-        // When & Then
-        await #expect(throws: SubscriptionError.self) {
-            try await subscriptionEnvironment.restorePurchases()
-        }
-
-        #expect(mockRepository.restorePurchasesCalled)
-        #expect(mockRepository.restorePurchasesCallCount == 1)
-        // Settings should not be updated on restore failure
-        #expect(!mockSettingsEnvironment.saveSettingsCalled)
-    }
-
-    // MARK: - checkSubscriptionStatus Tests
-
-    @Test
-    func checkSubscriptionStatus_subscribed() async throws {
-        // Given
-        let mockSettings = SettingsState()
-        mockRepository.isSubscribedReturnValue = true
-        mockSettingsEnvironment.loadSettingsReturnValue = mockSettings
-
-        // When
-        let result = try await subscriptionEnvironment.checkSubscriptionStatus()
-
-        // Then
-        #expect(result == true)
-        #expect(mockRepository.isSubscribedCalled)
-        #expect(mockRepository.isSubscribedCallCount >= 1) // Called multiple times for status update
-        #expect(mockSettingsEnvironment.loadSettingsCalled)
-        #expect(mockSettingsEnvironment.saveSettingsCalled)
-    }
-
-    @Test
-    func checkSubscriptionStatus_notSubscribed() async throws {
-        // Given
-        let mockSettings = SettingsState()
-        mockRepository.isSubscribedReturnValue = false
-        mockSettingsEnvironment.loadSettingsReturnValue = mockSettings
-
-        // When
-        let result = try await subscriptionEnvironment.checkSubscriptionStatus()
-
-        // Then
-        #expect(result == false)
-        #expect(mockRepository.isSubscribedCalled)
-        #expect(mockSettingsEnvironment.loadSettingsCalled)
-        #expect(mockSettingsEnvironment.saveSettingsCalled)
-    }
-
-    @Test
-    func checkSubscriptionStatus_settingsUpdateFailure() async throws {
-        // Given
-        mockRepository.isSubscribedReturnValue = true
-        mockSettingsEnvironment.loadSettingsError = SettingsTestError("Settings load failed")
-
-        // When
-        let result = try await subscriptionEnvironment.checkSubscriptionStatus()
-
-        // Then
-        #expect(result == true)
-        #expect(mockRepository.isSubscribedCalled)
-        #expect(mockSettingsEnvironment.loadSettingsCalled)
-        // Save should not be called if load fails
-        #expect(!mockSettingsEnvironment.saveSettingsCalled)
-    }
-
-    // MARK: - loadSubscriptionOnInit Tests
-
-    @Test
-    func loadSubscriptionOnInit() async throws {
-        // Given
-        let mockSettings = SettingsState()
-        mockRepository.isSubscribedReturnValue = true
-        mockSettingsEnvironment.loadSettingsReturnValue = mockSettings
-
-        // When
-        await subscriptionEnvironment.loadSubscriptionOnInit()
-
-        // Then
-        #expect(mockRepository.isSubscribedCalled)
-        #expect(mockRepository.startTransactionListenerCalled)
-        #expect(mockSettingsEnvironment.loadSettingsCalled)
-        #expect(mockSettingsEnvironment.saveSettingsCalled)
-    }
-
-    // MARK: - Integration Tests
-
-    @Test
-    func updateSubscriptionStatusInSettings_success() async throws {
-        // Given
-        var mockSettings = SettingsState()
-        mockSettings.isSubscribed = false
-        mockRepository.isSubscribedReturnValue = true
-        mockSettingsEnvironment.loadSettingsReturnValue = mockSettings
-
-        // When
-        _ = try await subscriptionEnvironment.checkSubscriptionStatus()
-
-        // Then
-        #expect(mockSettingsEnvironment.saveSettingsCalled)
-        #expect(mockSettingsEnvironment.saveSettingsCallCount == 1)
-
-        // Verify the settings passed to save have updated subscription status
-        if let savedSettings = mockSettingsEnvironment.saveSettingsCalledWith {
-            #expect(savedSettings.isSubscribed == true)
-        }
-    }
-
-    @Test
-    func updateSubscriptionStatusInSettings_loadFailure() async throws {
-        // Given
-        mockRepository.isSubscribedReturnValue = true
-        mockSettingsEnvironment.loadSettingsError = SettingsTestError("Load failed")
-
-        // When
-        let result = try await subscriptionEnvironment.checkSubscriptionStatus()
-
-        // Then
-        #expect(result == true)
-        #expect(mockSettingsEnvironment.loadSettingsCalled)
-        #expect(!mockSettingsEnvironment.saveSettingsCalled)
-    }
-
-    @Test
-    func updateSubscriptionStatusInSettings_saveFailure() async throws {
-        // Given
-        let mockSettings = SettingsState()
-        mockRepository.isSubscribedReturnValue = true
-        mockSettingsEnvironment.loadSettingsReturnValue = mockSettings
-        mockSettingsEnvironment.saveSettingsError = SettingsTestError("Save failed")
-
-        // When
-        let result = try await subscriptionEnvironment.checkSubscriptionStatus()
-
-        // Then
-        #expect(result == true)
-        #expect(mockSettingsEnvironment.loadSettingsCalled)
-        #expect(mockSettingsEnvironment.saveSettingsCalled)
-        // Should not throw error despite save failure (error is printed)
+        #expect(settings.saveSettingsCalledWith?.isSubscribed == true)
+        #expect(service.startTransactionListenerCallCount == 1)
     }
 }
