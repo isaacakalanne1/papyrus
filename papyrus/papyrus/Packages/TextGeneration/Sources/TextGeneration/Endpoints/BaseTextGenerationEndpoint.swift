@@ -14,13 +14,15 @@ struct OpenRouterReasoning: Encodable {
 }
 
 struct OpenRouterRequest: Encodable {
+    static let defaultModel = "x-ai/grok-4.20"
+
     let model: String
     let messages: [OpenRouterMessage]
     let reasoning: OpenRouterReasoning?
     let max_tokens: Int?
 
     init(
-        model: String = "x-ai/grok-4.20",
+        model: String = defaultModel,
         messages: [OpenRouterMessage],
         reasoning: OpenRouterReasoning? = nil,
         max_tokens: Int? = nil

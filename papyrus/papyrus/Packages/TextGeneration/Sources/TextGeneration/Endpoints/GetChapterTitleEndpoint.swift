@@ -1,16 +1,13 @@
 import Foundation
-import SDNetworkCore
 
-struct GetChapterTitleEndpoint: Endpoint {
-    typealias Response = OpenRouterResponse
-
+struct GetChapterTitleEndpoint: StoryEndpoint {
     let story: Story
 
-    var path: String {
-        "/api/v1/chat/completions"
+    var systemPrompt: String {
+        "You are a creative story titling expert. Generate a compelling title for a story based on its details."
     }
 
-    private var storyContext: String {
+    var userPrompt: String {
         if !story.plotOutline.isEmpty {
             return """
             Based on the following story details, respond with the story title:
@@ -29,22 +26,11 @@ struct GetChapterTitleEndpoint: Endpoint {
         }
     }
 
-    var body: Data? {
-        let messages = [
-            OpenRouterMessage(
-                role: "system",
-                content: "You are a creative story titling expert. Generate a compelling title for a story based on its details."
-            ),
-            OpenRouterMessage(
-                role: "user",
-                content: storyContext
-            ),
-        ]
+    var reasoning: OpenRouterReasoning? {
+        nil
+    }
 
-        let request = OpenRouterRequest(
-            messages: messages
-        )
-
-        return request.toData()
+    func apply(_ reply: String, to story: inout Story) {
+        story.title = reply.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

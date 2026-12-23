@@ -8,7 +8,11 @@ public enum SDNetworkError: Error {
     case httpError(statusCode: Int)
 }
 
-public class SDNetworkCore {
+public protocol SDNetworkCoreProtocol: Sendable {
+    func requestContent<E: Endpoint>(_ endpoint: E) async throws -> String where E.Response == OpenRouterResponse
+}
+
+public final class SDNetworkCore: SDNetworkCoreProtocol {
     private let session: URLSession
 
     public init() {
