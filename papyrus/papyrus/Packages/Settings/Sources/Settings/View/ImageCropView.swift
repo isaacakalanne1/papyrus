@@ -1,104 +1,12 @@
+//
+//  ImageCropView.swift
+//  Settings
+//
+//  Created by Isaac Akalanne on 23/12/2026.
+//
+
 import SwiftUI
 import UIKit
-
-// MARK: - UIKit gesture layer
-
-private struct CropGestureLayer: UIViewRepresentable {
-    var onChanged: (CGFloat, CGSize) -> Void
-    var onEnded: (CGFloat, CGSize) -> Void
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(onChanged: onChanged, onEnded: onEnded)
-    }
-
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.backgroundColor = .clear
-
-        let pinch = UIPinchGestureRecognizer(
-            target: context.coordinator,
-            action: #selector(Coordinator.handlePinch(_:))
-        )
-        pinch.delegate = context.coordinator
-
-        let pan = UIPanGestureRecognizer(
-            target: context.coordinator,
-            action: #selector(Coordinator.handlePan(_:))
-        )
-        pan.minimumNumberOfTouches = 1
-        pan.maximumNumberOfTouches = 2
-        pan.delegate = context.coordinator
-
-        view.addGestureRecognizer(pinch)
-        view.addGestureRecognizer(pan)
-        return view
-    }
-
-    func updateUIView(_: UIView, context: Context) {
-        context.coordinator.onChanged = onChanged
-        context.coordinator.onEnded = onEnded
-    }
-
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var onChanged: (CGFloat, CGSize) -> Void
-        var onEnded: (CGFloat, CGSize) -> Void
-
-        private var pinchActive = false
-        private var panActive = false
-
-        private var currentScale: CGFloat = 1.0
-        private var currentOffset: CGSize = .zero
-
-        init(onChanged: @escaping (CGFloat, CGSize) -> Void,
-             onEnded: @escaping (CGFloat, CGSize) -> Void)
-        {
-            self.onChanged = onChanged
-            self.onEnded = onEnded
-        }
-
-        func gestureRecognizer(
-            _: UIGestureRecognizer,
-            shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer
-        ) -> Bool { true }
-
-        @objc func handlePinch(_ r: UIPinchGestureRecognizer) {
-            switch r.state {
-            case .began:
-                pinchActive = true
-            case .changed:
-                currentScale = r.scale
-                onChanged(currentScale, currentOffset)
-            case .ended, .cancelled, .failed:
-                pinchActive = false
-                if !panActive { commitAndReset() }
-            default: break
-            }
-        }
-
-        @objc func handlePan(_ r: UIPanGestureRecognizer) {
-            let t = r.translation(in: r.view)
-            switch r.state {
-            case .began:
-                panActive = true
-            case .changed:
-                currentOffset = CGSize(width: t.x, height: t.y)
-                onChanged(currentScale, currentOffset)
-            case .ended, .cancelled, .failed:
-                panActive = false
-                if !pinchActive { commitAndReset() }
-            default: break
-            }
-        }
-
-        private func commitAndReset() {
-            onEnded(currentScale, currentOffset)
-            currentScale = 1.0
-            currentOffset = .zero
-        }
-    }
-}
-
-// MARK: - Crop view
 
 struct ImageCropView: View {
     let image: UIImage
@@ -113,56 +21,24 @@ struct ImageCropView: View {
 
     @State private var viewSize: CGSize = .zero
 
-    // MARK: Geometry helpers
-
-    private func cropSize(in viewSize: CGSize) -> CGSize {
-        guard viewSize != .zero else { return viewSize }
-        let screenAR = UIScreen.main.bounds.width / UIScreen.main.bounds.height
-        let hIfFullWidth = viewSize.width / screenAR
-        if hIfFullWidth <= viewSize.height {
-            return CGSize(width: viewSize.width, height: hIfFullWidth)
-        } else {
-            return CGSize(width: viewSize.height * screenAR, height: viewSize.height)
-        }
-    }
-
-    private func minimumScale(in viewSize: CGSize) -> CGFloat {
-        guard viewSize != .zero else { return 1.0 }
-        let crop = cropSize(in: viewSize)
-        let fitScale = min(viewSize.width / image.size.width,
-                           viewSize.height / image.size.height)
-        let sW = crop.width / (image.size.width * fitScale)
-        let sH = crop.height / (image.size.height * fitScale)
-        return max(sW, sH, 1.0)
-    }
-
-    private func clampedOffset(_ proposed: CGSize, scale: CGFloat, in viewSize: CGSize) -> CGSize {
-        guard viewSize != .zero else { return proposed }
-        let crop = cropSize(in: viewSize)
-        let fitScale = min(viewSize.width / image.size.width,
-                           viewSize.height / image.size.height)
-        let displayedW = image.size.width * fitScale * scale
-        let displayedH = image.size.height * fitScale * scale
-        let maxX = max(0, (displayedW - crop.width) / 2)
-        let maxY = max(0, (displayedH - crop.height) / 2)
-        return CGSize(
-            width: min(maxX, max(-maxX, proposed.width)),
-            height: min(maxY, max(-maxY, proposed.height))
+    private var geometry: ImageCropGeometry {
+        let screenBounds = UIScreen.main.bounds
+        return ImageCropGeometry(
+            imageSize: image.size,
+            screenAspectRatio: screenBounds.width / screenBounds.height
         )
     }
 
-    // MARK: Body
-
     var body: some View {
         NavigationStack {
-            GeometryReader { geometry in
-                let size = geometry.size
-                let crop = cropSize(in: size)
+            GeometryReader { proxy in
+                let size = proxy.size
+                let crop = geometry.cropSize(in: size)
                 let dimX = (size.width - crop.width) / 2
                 let dimY = (size.height - crop.height) / 2
 
                 let displayScale = scale * gestureScale
-                let displayOffset = clampedOffset(
+                let displayOffset = geometry.clampedOffset(
                     CGSize(
                         width: offset.width + gestureOffset.width,
                         height: offset.height + gestureOffset.height
@@ -209,8 +85,8 @@ struct ImageCropView: View {
                             gestureOffset = offsetDelta
                         },
                         onEnded: { finalScale, finalOffset in
-                            let newScale = max(minimumScale(in: size), scale * finalScale)
-                            let newOffset = clampedOffset(
+                            let newScale = max(geometry.minimumScale(in: size), scale * finalScale)
+                            let newOffset = geometry.clampedOffset(
                                 CGSize(
                                     width: offset.width + finalOffset.width,
                                     height: offset.height + finalOffset.height
@@ -228,13 +104,13 @@ struct ImageCropView: View {
                 }
                 .onAppear {
                     viewSize = size
-                    scale = minimumScale(in: size)
+                    scale = geometry.minimumScale(in: size)
                     offset = .zero
                 }
-                .onChange(of: geometry.size) { _, newSize in
+                .onChange(of: proxy.size) { _, newSize in
                     viewSize = newSize
-                    scale = max(minimumScale(in: newSize), scale)
-                    offset = clampedOffset(offset, scale: scale, in: newSize)
+                    scale = max(geometry.minimumScale(in: newSize), scale)
+                    offset = geometry.clampedOffset(offset, scale: scale, in: newSize)
                 }
             }
             .navigationTitle("Crop Image")
@@ -257,42 +133,19 @@ struct ImageCropView: View {
         }
     }
 
-    // MARK: Crop extraction
-
     private func cropToDeviceAspectRatio() -> Data? {
         guard viewSize != .zero else { return image.jpegData(compressionQuality: 0.8) }
 
-        let crop = cropSize(in: viewSize)
-        let fitScale = min(viewSize.width / image.size.width,
-                           viewSize.height / image.size.height)
-        let dispScale = fitScale * scale
-        let dispW = image.size.width * dispScale
-        let dispH = image.size.height * dispScale
-
-        let imgOriginX = (viewSize.width - dispW) / 2 + offset.width
-        let imgOriginY = (viewSize.height - dispH) / 2 + offset.height
-        let cropOriginX = (viewSize.width - crop.width) / 2
-        let cropOriginY = (viewSize.height - crop.height) / 2
-
-        let cropInImgX = (cropOriginX - imgOriginX) / dispScale
-        let cropInImgY = (cropOriginY - imgOriginY) / dispScale
-        let cropInImgW = crop.width / dispScale
-        let cropInImgH = crop.height / dispScale
-
-        let outputSize = CGSize(
-            width: crop.width * UIScreen.main.scale,
-            height: crop.height * UIScreen.main.scale
+        let transform = geometry.pixelCropTransform(
+            scale: scale,
+            offset: offset,
+            in: viewSize,
+            outputScale: UIScreen.main.scale
         )
-        let drawScale = outputSize.width / cropInImgW
 
-        let renderer = UIGraphicsImageRenderer(size: outputSize)
+        let renderer = UIGraphicsImageRenderer(size: transform.outputSize)
         let cropped = renderer.image { _ in
-            image.draw(in: CGRect(
-                x: -cropInImgX * drawScale,
-                y: -cropInImgY * drawScale,
-                width: image.size.width * drawScale,
-                height: image.size.height * drawScale
-            ))
+            image.draw(in: transform.drawRect)
         }
         return cropped.jpegData(compressionQuality: 0.8)
     }
