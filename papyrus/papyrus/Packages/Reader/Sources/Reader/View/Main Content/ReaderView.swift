@@ -70,8 +70,7 @@ struct ReaderView: View {
             if store.state.isLoading && !store.state.contentState.hasStory {
                 VStack {
                     LoadingView(
-                        loadingDisplayStep: store.state.loadingStep,
-                        hasExistingStory: store.state.story != nil,
+                        loadingStep: store.state.loadingStep,
                         fontName: store.state.settingsState.selectedFontName
                     )
                     .transition(.move(edge: .top).combined(with: .opacity))

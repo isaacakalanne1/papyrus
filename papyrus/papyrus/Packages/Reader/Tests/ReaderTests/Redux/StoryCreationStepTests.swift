@@ -53,8 +53,9 @@ struct StoryCreationStepTests {
     @Test
     func loadingView_showsAStageForEveryStepBeforeTheChapter() {
         let steps = sequence(first: StoryCreationStep.first(for: .story), next: \.next)
+        let stages = steps.map { StoryCreationStage($0.loadingStep) }
 
-        #expect(steps.map(\.loadingStep) == LoadingView.storyCreationStages + [.writingChapter])
+        #expect(stages == [.plotOutline, .chapterBreakdown, .narrative, nil])
     }
 
     // MARK: - Generate
