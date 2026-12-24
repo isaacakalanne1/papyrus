@@ -123,20 +123,7 @@ struct DeleteConfirmationSheet: View {
             }
             .padding(24)
             .frame(width: 320)
-            .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(
-                        LinearGradient(
-                            gradient: Gradient(colors: [
-                                PapyrusColor.background.color(in: colorScheme),
-                                PapyrusColor.backgroundSecondary.color(in: colorScheme),
-                            ]),
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .shadow(color: Color.black.opacity(0.2), radius: 20, x: 0, y: 10)
-            )
+            .background(PopupCardBackground())
             .onTapGesture {}
         }
     }
