@@ -80,6 +80,22 @@ struct ReaderStateReadingTests {
         #expect(state.shouldWriteNextChapter(of: story(chapterIndex: chapterIndex, written: written)) == expected)
     }
 
+    @Test(arguments: [(-1, 0), (0, 0), (1, 1), (2, 1)])
+    func openingChapter_staysWithinWrittenChaptersAndStartsAtTheTop(index: Int, expectedIndex: Int) {
+        var story = story(chapterIndex: 0)
+        story.scrollOffset = 80
+        var expectedStory = story
+        expectedStory.chapterIndex = expectedIndex
+        expectedStory.scrollOffset = 0
+
+        #expect(story.openingChapter(at: index) == expectedStory)
+    }
+
+    @Test
+    func openingChapter_noChapters_opensFirst() {
+        #expect(Story().openingChapter(at: 3).chapterIndex == 0)
+    }
+
     // MARK: - Scroll offset
 
     @Test(arguments: [(100, nil), (101, nil), (102, 102), (0, 0)] as [(CGFloat, CGFloat?)])

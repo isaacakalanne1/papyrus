@@ -90,10 +90,7 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
         }
 
     case let .updateChapterIndex(story, index):
-        var updatedStory = story
-        updatedStory.chapterIndex = max(0, min(index, story.chapters.count - 1))
-        updatedStory.scrollOffset = 0
-        return .saveStory(updatedStory)
+        return .saveStory(story.openingChapter(at: index))
 
     case let .saveStory(story):
         try? await environment.saveStoryWithRelationships(story)
