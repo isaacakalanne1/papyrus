@@ -50,4 +50,11 @@ extension Story {
     var nextChapterAction: ReaderAction {
         isOnLatestChapter ? .createChapter(self) : .updateChapterIndex(self, chapterIndex + 1)
     }
+
+    func openingChapter(at index: Int) -> Story {
+        var story = self
+        story.chapterIndex = max(0, min(index, chapters.count - 1))
+        story.scrollOffset = 0
+        return story
+    }
 }

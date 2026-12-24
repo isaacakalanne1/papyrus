@@ -16,36 +16,10 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
     // MARK: - Story Creation
 
     case let .createStory(mode):
-        newState.isLoading = true
-        newState.showStoryForm = false
-        newState.isSequelMode = false
-        newState.loadingStep = StoryCreationStep.first(for: mode).loadingStep
-        newState.story = .init(
-            mainCharacter: newState.mainCharacter,
-            setting: newState.setting,
-            perspective: newState.settingsState.perspective,
-            mode: mode
-        )
+        newState.startStory(mode: mode)
 
     case .beginCreateSequel:
-        newState.isLoading = true
-        newState.showStoryForm = false
-        newState.isSequelMode = true
-        newState.loadingStep = .creatingPlotOutline
-        if var sequel = newState.story {
-            sequel.prequelIds.append(sequel.id)
-            sequel.sequelIds = []
-            sequel.id = UUID()
-            sequel.title = ""
-            sequel.maxNumberOfChapters = 0
-            sequel.mainCharacter = newState.mainCharacter
-            sequel.setting = newState.setting
-            sequel.chapters = []
-            sequel.chapterIndex = 0
-            sequel.scrollOffset = 0
-            sequel.perspective = newState.settingsState.perspective
-            newState.sequelStory = sequel
-        }
+        newState.startSequel()
 
     case .submitInteractiveAction:
         newState.isLoading = true
@@ -54,62 +28,30 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
     // MARK: - Story Creation Pipeline
 
     case let .generate(step, story):
-        newState.isLoading = true
-        newState.loadingStep = step.loadingStep
-        newState = updateStoryInState(newState, story: story)
+        newState.startLoading(step.loadingStep)
+        newState.updateStory(story)
 
     case let .onGenerated(step, story):
-        if step == .chapter, var latestStory = newState.loadedStory(withId: story.id) {
-            latestStory.chapters = story.chapters
-            newState = updateStoryInState(newState, story: latestStory)
-        } else {
-            newState = updateStoryInState(newState, story: story)
-        }
-        newState.isLoading = step.next != nil && !newState.deletedStoryIds.contains(story.id)
-        if !newState.isLoading {
-            newState.loadingStep = .idle
-            newState.failedGenerationAction = nil
-        }
-        if step == .nextParagraph {
-            newState.interactiveInputText = ""
-        }
+        newState.finish(step, with: story)
 
     case let .failedToCreateChapter(retryAction):
-        newState.isLoading = false
-        newState.loadingStep = .idle
+        newState.stopLoading()
         newState.failedGenerationAction = retryAction
 
     case .dismissGenerationError:
         newState.failedGenerationAction = nil
 
     case .retryGeneration:
+        newState.startLoading(.preparing)
         newState.failedGenerationAction = nil
-        newState.isLoading = true
-        newState.loadingStep = .preparing
 
     // MARK: - Interactive Stories
 
     case .undoInteractiveChapter:
-        guard let last = newState.story?.chapters.last,
-              (newState.story?.chapters.count ?? 0) > 1 else { break }
-        newState.story?.chapters.removeLast()
-        newState.undoneChapters.append(last)
-        if case let .next(text) = last.action {
-            newState.interactiveInputText = text
-        } else {
-            newState.interactiveInputText = ""
-        }
+        newState.undoChapter()
 
     case .redoInteractiveChapter:
-        guard let chapter = newState.undoneChapters.popLast() else { break }
-        newState.story?.chapters.append(chapter)
-        if let next = newState.undoneChapters.last,
-           case let .next(text) = next.action
-        {
-            newState.interactiveInputText = text
-        } else {
-            newState.interactiveInputText = ""
-        }
+        newState.redoChapter()
 
     case let .setInteractiveMode(mode):
         newState.settingsState.storyMode = mode
@@ -119,45 +61,18 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
 
     // MARK: - Story Management
 
-    case let .updateMainCharacter(mainCharacter):
-        newState.mainCharacter = mainCharacter
-
-    case let .updateSetting(setting):
-        newState.setting = setting
-
-    case let .updatePerspective(p):
-        newState.settingsState.perspective = p
-
-    case let .setSentenceCount(count):
-        newState.settingsState.sentenceCount = count
-
-    case let .updateStoryTitle(story, title):
-        if newState.story?.id == story.id {
-            newState.story?.title = title
-        }
-        if let index = newState.loadedStories.firstIndex(where: { $0.id == story.id }) {
-            newState.loadedStories[index].title = title
-        }
-        if newState.selectedStoryForDetails?.id == story.id {
-            newState.selectedStoryForDetails?.title = title
-        }
-
     case .loadAllStories:
         newState.isLoading = true
 
     case let .onLoadedStories(stories):
+        newState.stopLoading()
         newState.loadedStories = stories
-        newState.isLoading = false
-        newState.loadingStep = .idle
 
     case .failedToLoadStories:
-        newState.isLoading = false
-        newState.loadingStep = .idle
+        newState.stopLoading()
 
     case let .setStory(story):
-        newState.story = story
-        newState.currentScrollOffset = story?.scrollOffset ?? 0
-        newState.undoneChapters = []
+        newState.openStory(story)
 
     case let .confirmDeleteStory(story):
         newState.storyPendingDeletion = story
@@ -165,60 +80,61 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
     case .cancelDeleteStory:
         newState.storyPendingDeletion = nil
 
-    case let .onDeletedStory(deletedStoryId):
-        newState.deletedStoryIds.insert(deletedStoryId)
-        newState.loadedStories.removeAll { $0.id == deletedStoryId }
-        if newState.story?.id == deletedStoryId {
-            newState.story = nil
-        }
-        newState.storyPendingDeletion = nil
+    case let .onDeletedStory(id):
+        newState.removeStory(withId: id)
+
+    case let .updateStoryTitle(story, title):
+        newState.renameStory(withId: story.id, to: title)
 
     case let .updateChapterIndex(story, index):
-        var updatedStory = story
-        updatedStory.scrollOffset = 0
-        updatedStory.chapterIndex = max(0, min(index, story.chapters.count - 1))
         newState.currentScrollOffset = 0
-        newState = updateStoryInState(newState, story: updatedStory)
+        newState.updateStory(story.openingChapter(at: index))
 
     case let .updateScrollOffset(offset):
         if var story = newState.story {
             story.scrollOffset = offset
-            newState = updateStoryInState(newState, story: story)
+            newState.updateStory(story)
         }
 
-    case let .refreshSettings(settings):
-        newState.settingsState = settings
+    case let .updateMainCharacter(mainCharacter):
+        newState.mainCharacter = mainCharacter
+
+    case let .updateSetting(setting):
+        newState.setting = setting
+
+    case let .updatePerspective(perspective):
+        newState.settingsState.perspective = perspective
+
+    case let .reuseStoryDetails(story):
+        newState.reuseDetails(of: story)
 
     case let .setShowStoryForm(show):
         newState.showStoryForm = show
 
-    case let .setShowSubscriptionSheet(show):
-        newState.showSubscriptionSheet = show
-        newState.isLoading = false
-        newState.loadingStep = .idle
-
-    case let .setSelectedStoryForDetails(story):
-        newState.selectedStoryForDetails = story
+    case let .setIsSequelMode(isSequelMode):
+        newState.isSequelMode = isSequelMode
 
     case let .setFocusedField(field):
         newState.focusedField = field
 
-    case let .reuseStoryDetails(story):
-        newState.mainCharacter = story.mainCharacter
-        newState.setting = story.setting
-        newState.settingsState.perspective = story.perspective
-        newState.settingsState.storyMode = story.mode
-        newState.selectedStoryForDetails = nil
-        newState.showStoryForm = true
+    case let .setSentenceCount(count):
+        newState.settingsState.sentenceCount = count
+
+    case let .refreshSettings(settings):
+        newState.settingsState = settings
+
+    case let .setShowSubscriptionSheet(show):
+        newState.stopLoading()
+        newState.showSubscriptionSheet = show
+
+    case let .setSelectedStoryForDetails(story):
+        newState.selectedStoryForDetails = story
 
     case let .setMenuStatus(status):
         newState.menuStatus = status
 
     case let .setDragOffset(offset):
         newState.dragOffset = offset
-
-    case let .setIsSequelMode(isSequelMode):
-        newState.isSequelMode = isSequelMode
 
     case let .setCurrentScrollOffset(offset):
         newState.currentScrollOffset = offset
@@ -232,23 +148,5 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
         break
     }
 
-    return newState
-}
-
-// MARK: - Helpers
-
-private func updateStoryInState(_ state: ReaderState, story: Story) -> ReaderState {
-    guard !state.deletedStoryIds.contains(story.id) else { return state }
-    var newState = state
-    if newState.story?.id == story.id {
-        newState.story = story
-    } else if newState.sequelStory?.id == story.id {
-        newState.sequelStory = story
-    }
-    if let existingIndex = newState.loadedStories.firstIndex(where: { $0.id == story.id }) {
-        newState.loadedStories[existingIndex] = story
-    } else {
-        newState.loadedStories.append(story)
-    }
     return newState
 }

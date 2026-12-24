@@ -535,7 +535,66 @@ class ReaderReducerTests {
         #expect(newState == expectedState)
     }
 
+    @Test
+    func updateChapterIndex_resetsCurrentScrollOffset() {
+        let newState = readerReducer(.arrange(currentScrollOffset: 80), .updateChapterIndex(Story(), 0))
+
+        #expect(newState.currentScrollOffset == 0)
+    }
+
+    @Test
+    func undoThenRedoInteractiveChapter() {
+        let story = Story(chapters: [Chapter(content: "One"), Chapter(content: "Two", action: .next("Run"))])
+        let initialState = ReaderState(story: story)
+
+        let undoneState = readerReducer(initialState, .undoInteractiveChapter)
+
+        #expect(undoneState.story?.chapters == [story.chapters[0]])
+        #expect(undoneState.undoneChapters == [story.chapters[1]])
+        #expect(readerReducer(undoneState, .redoInteractiveChapter) == initialState)
+    }
+
+    @Test
+    func setInteractiveInputText() {
+        #expect(readerReducer(ReaderState(), .setInteractiveInputText("Run")) == ReaderState(interactiveInputText: "Run"))
+    }
+
+    @Test
+    func updateStoryTitle() {
+        let story = Story(title: "Old")
+
+        let newState = readerReducer(.arrange(story: story), .updateStoryTitle(story, "New"))
+
+        #expect(newState.story?.title == "New")
+    }
+
+    @Test
+    func confirmThenCancelDeleteStory() {
+        let story = Story()
+
+        let confirmingState = readerReducer(.arrange, .confirmDeleteStory(story))
+
+        #expect(confirmingState == .arrange(storyPendingDeletion: story))
+        #expect(readerReducer(confirmingState, .cancelDeleteStory) == ReaderState())
+    }
+
+    @Test
+    func reuseStoryDetails() {
+        let newState = readerReducer(.arrange, .reuseStoryDetails(Story(mainCharacter: "Ada", setting: "London")))
+
+        #expect(newState == .arrange(mainCharacter: "Ada", setting: "London", showStoryForm: true))
+    }
+
     // MARK: - Settings and UI State Tests
+
+    @Test(arguments: [
+        (ReaderAction.updatePerspective(.firstPerson), SettingsState(perspective: .firstPerson)),
+        (.setInteractiveMode(.interactive), SettingsState(storyMode: .interactive)),
+        (.setSentenceCount(7), SettingsState(sentenceCount: 7)),
+    ])
+    func changeStorySetting(action: ReaderAction, expected: SettingsState) {
+        #expect(readerReducer(.arrange, action) == .arrange(settingsState: expected))
+    }
 
     @Test
     func refreshSettings() {
@@ -601,6 +660,13 @@ class ReaderReducerTests {
         let newState = readerReducer(initialState, .failedToCreateChapter(retryAction))
 
         #expect(newState == expectedState)
+    }
+
+    @Test
+    func dismissGenerationError() {
+        let initialState = ReaderState.arrange(failedGenerationAction: .createSequel)
+
+        #expect(readerReducer(initialState, .dismissGenerationError) == ReaderState())
     }
 
     @Test
