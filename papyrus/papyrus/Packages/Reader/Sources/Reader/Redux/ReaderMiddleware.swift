@@ -10,6 +10,9 @@ import ReduxKit
 
 @MainActor
 let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentProtocol> = { state, action, environment in
+    let generation = StoryGenerationEffects(state: state, environment: environment)
+    let library = StoryLibraryEffects(environment: environment)
+
     switch action {
     // MARK: - Story Creation
 
@@ -17,56 +20,24 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
         return state.story.map { .generate(.first(for: mode), $0) }
 
     case .createSequel:
-        guard await isAllowed(state.canCreateChapter, environment) else { return .setShowSubscriptionSheet(true) }
-        return .beginCreateSequel
+        return await generation.requestSequel()
 
     case .beginCreateSequel:
-        guard let currentStory = state.story,
-              let sequelStory = state.sequelStory else { return .failedToCreateChapter(action) }
-        do {
-            try await environment.saveStory(currentStory)
-            let sequelWithPlot = try await environment.createSequelPlotOutline(
-                story: sequelStory,
-                previousStory: currentStory
-            )
-            return .onGenerated(.plotOutline, sequelWithPlot)
-        } catch {
-            return .failedToCreateChapter(action)
-        }
+        return await generation.planSequel()
 
     case let .createChapter(story):
-        guard await isAllowed(state.canCreateChapter, environment) else { return .setShowSubscriptionSheet(true) }
-        return .generate(.chapter, story)
+        return await generation.requestChapter(of: story)
 
     case let .submitInteractiveAction(story, chapterAction):
-        guard await isAllowed(state.canGenerateParagraph, environment) else { return .setShowSubscriptionSheet(true) }
-        var pendingStory = story
-        pendingStory.chapters.append(.init(action: chapterAction))
-        return .generate(.nextParagraph, pendingStory)
+        return await generation.requestParagraph(of: story, after: chapterAction)
 
     // MARK: - Story Creation Pipeline
 
-    case let .generate(.chapter, story) where story.chapterSummaries.isEmpty:
-        return .generate(.storyDetails, story)
-
     case let .generate(step, story):
-        do {
-            let generatedStory = try await environment.generate(
-                step,
-                for: story,
-                sentenceCount: state.settingsState.sentenceCount
-            )
-            return .onGenerated(step, generatedStory)
-        } catch {
-            return .failedToCreateChapter(action)
-        }
+        return await generation.generate(step, for: story)
 
     case let .onGenerated(step, story):
-        guard !state.deletedStoryIds.contains(story.id) else { return nil }
-        if let nextStep = step.next {
-            return .generate(nextStep, story)
-        }
-        return .saveStory(state.loadedStory(withId: story.id) ?? story)
+        return generation.continuePipeline(after: step, with: story)
 
     case let .retryGeneration(retryAction):
         return retryAction
@@ -74,20 +45,13 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
     // MARK: - Story Management
 
     case .loadAllStories:
-        do {
-            let stories = try await environment.loadAllStories()
-            return .onLoadedStories(stories)
-        } catch {
-            return .failedToLoadStories
-        }
+        return await library.loadAll()
 
     case let .deleteStory(id):
-        do {
-            try await environment.deleteStory(withId: id)
-            return .onDeletedStory(id)
-        } catch {
-            return .failedToLoadStories
-        }
+        return await library.delete(withId: id)
+
+    case let .updateStoryTitle(story, title):
+        return library.rename(story, to: title)
 
     case let .updateChapterIndex(story, index):
         return .saveStory(story.openingChapter(at: index))
@@ -96,58 +60,30 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
         try? await environment.saveStoryWithRelationships(story)
         return nil
 
-    case let .updateScrollOffset(offset):
-        if var story = state.story {
-            story.scrollOffset = offset
-            do {
-                try await environment.saveStory(story)
-                return nil
-            } catch {
-                return nil
-            }
-        }
-        return nil
-
-    case .confirmDeleteStory:
-        return nil
-
-    case .cancelDeleteStory:
+    case .updateScrollOffset:
+        guard let story = state.story else { return nil }
+        try? await environment.saveStory(story)
         return nil
 
     case .loadSubscriptions:
         await environment.loadSubscriptions()
         return nil
 
-    case let .updatePerspective(p):
-        var updatedSettings = state.settingsState
-        updatedSettings.perspective = p
-        try? await environment.settingsEnvironment.saveSettings(updatedSettings)
+    case .updatePerspective,
+         .setSentenceCount,
+         .setInteractiveMode:
+        try? await environment.settingsEnvironment.saveSettings(state.settingsState)
         return nil
 
-    case let .setSentenceCount(count):
-        var updatedSettings = state.settingsState
-        updatedSettings.sentenceCount = count
-        try? await environment.settingsEnvironment.saveSettings(updatedSettings)
-        return nil
-
-    case let .updateStoryTitle(story, title):
-        var updatedStory = story
-        updatedStory.title = title
-        return .saveStory(updatedStory)
-
-    case let .setInteractiveMode(mode):
-        var updatedSettings = state.settingsState
-        updatedSettings.storyMode = mode
-        try? await environment.settingsEnvironment.saveSettings(updatedSettings)
-        return nil
-
-    case .failedToCreateChapter(_),
+    case .failedToCreateChapter,
          .dismissGenerationError,
          .failedToLoadStories,
          .updateSetting,
          .updateMainCharacter,
          .onLoadedStories,
          .setStory,
+         .confirmDeleteStory,
+         .cancelDeleteStory,
          .onDeletedStory,
          .failedToDeleteStory,
          .refreshSettings,
@@ -165,9 +101,4 @@ let readerMiddleware: Middleware<ReaderState, ReaderAction, ReaderEnvironmentPro
          .redoInteractiveChapter:
         return nil
     }
-}
-
-private func isAllowed(_ isWithinFreeLimit: Bool, _ environment: ReaderEnvironmentProtocol) async -> Bool {
-    if isWithinFreeLimit { return true }
-    return await environment.subscriptionEnvironment.checkSubscriptionStatus()
 }
