@@ -333,15 +333,15 @@ class ReaderMiddlewareTests {
     // MARK: - Scroll Offset Tests
 
     @Test
-    func updateScrollOffset_withStory_savesStory() async {
-        let story = Story(scrollOffset: 100.0, title: "Test Story")
-        let state = ReaderState(story: story)
+    func updateScrollOffset_withStory_savesStoryWithNewOffset() async {
+        var story = Story(scrollOffset: 100, title: "Test Story")
+        let state = readerReducer(ReaderState(story: story), .updateScrollOffset(250))
         let environment = MockReaderEnvironment()
 
-        let result = await readerMiddleware(state, .updateScrollOffset(0), environment)
+        let result = await readerMiddleware(state, .updateScrollOffset(250), environment)
 
-        #expect(environment.saveStoryCalled)
-        #expect(environment.saveStoryCalledWith?.id == story.id)
+        story.scrollOffset = 250
+        #expect(environment.saveStoryCallHistory == [story])
         #expect(result == nil)
     }
 
@@ -491,31 +491,32 @@ class ReaderMiddlewareTests {
 
     // MARK: - Interactive Mode Tests
 
-    @Test
-    func setInteractiveMode_savesStoryModeToSettings() async {
-        let mockSettingsEnvironment = MockSettingsEnvironment()
-        let environment = MockReaderEnvironment(settingsEnvironment: mockSettingsEnvironment)
-        let state = ReaderState(settingsState: SettingsState(storyMode: .story))
+    @Test(arguments: [
+        (ReaderAction.setInteractiveMode(.interactive), SettingsState(perspective: .thirdPerson, storyMode: .interactive, sentenceCount: 5)),
+        (.setSentenceCount(8), SettingsState(perspective: .thirdPerson, storyMode: .story, sentenceCount: 8)),
+        (.updatePerspective(.firstPerson), SettingsState(perspective: .firstPerson, storyMode: .story, sentenceCount: 5)),
+    ])
+    func settingsActions_saveReducedSettings(action: ReaderAction, expected: SettingsState) async {
+        let settingsEnvironment = MockSettingsEnvironment()
+        let environment = MockReaderEnvironment(settingsEnvironment: settingsEnvironment)
+        let initialSettings = SettingsState(perspective: .thirdPerson, storyMode: .story, sentenceCount: 5)
+        let state = readerReducer(ReaderState(settingsState: initialSettings), action)
 
-        let result = await readerMiddleware(state, .setInteractiveMode(.interactive), environment)
+        let result = await readerMiddleware(state, action, environment)
 
-        #expect(mockSettingsEnvironment.saveSettingsCalled)
-        #expect(mockSettingsEnvironment.saveSettingsCalledWith?.storyMode == .interactive)
+        #expect(settingsEnvironment.saveSettingsCallHistory == [expected])
         #expect(result == nil)
     }
 
     @Test
-    func setInteractiveMode_preservesOtherSettingsFields() async {
-        let mockSettingsEnvironment = MockSettingsEnvironment()
-        let environment = MockReaderEnvironment(settingsEnvironment: mockSettingsEnvironment)
-        let initialSettings = SettingsState(storyMode: .interactive, sentenceCount: 5)
-        let state = ReaderState(settingsState: initialSettings)
+    func settingsActions_saveFailure_returnsNil() async {
+        let settingsEnvironment = MockSettingsEnvironment()
+        settingsEnvironment.saveSettingsError = ReaderTestError("Save failed")
+        let environment = MockReaderEnvironment(settingsEnvironment: settingsEnvironment)
 
-        let result = await readerMiddleware(state, .setInteractiveMode(.story), environment)
+        let result = await readerMiddleware(ReaderState(), .setSentenceCount(8), environment)
 
-        #expect(mockSettingsEnvironment.saveSettingsCalled)
-        #expect(mockSettingsEnvironment.saveSettingsCalledWith?.storyMode == .story)
-        #expect(mockSettingsEnvironment.saveSettingsCalledWith?.sentenceCount == 5)
+        #expect(settingsEnvironment.saveSettingsCalled)
         #expect(result == nil)
     }
 
