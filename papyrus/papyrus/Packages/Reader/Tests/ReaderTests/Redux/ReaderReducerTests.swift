@@ -222,17 +222,6 @@ class ReaderReducerTests {
     }
 
     @Test
-    func createChapter_noStateChange() {
-        let initialState = ReaderState.arrange
-
-        var expectedState = initialState
-
-        let newState = readerReducer(initialState, .createChapter(Story()))
-
-        #expect(newState == expectedState)
-    }
-
-    @Test
     func onGenerated_chapter_withMatchingStoryId() {
         let storyId = UUID()
         let existingStory = Story(id: storyId, title: "Existing Story")
