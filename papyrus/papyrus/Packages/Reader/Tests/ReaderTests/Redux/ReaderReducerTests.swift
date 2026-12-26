@@ -117,6 +117,17 @@ class ReaderReducerTests {
         #expect(newState == expectedState)
     }
 
+    @Test
+    func createChapter_startsLoadingSoItIsNotRequestedTwice() {
+        let story = Story(maxNumberOfChapters: 5, chapters: [Chapter(content: "One")])
+        let initialState = ReaderState.arrange(story: story, settingsState: SettingsState(isSubscribed: true))
+
+        let newState = readerReducer(initialState, .createChapter(story))
+
+        #expect(initialState.shouldWriteNextChapter(of: story))
+        #expect(!newState.shouldWriteNextChapter(of: story))
+    }
+
     // MARK: - Pipeline Tests
 
     @Test(arguments: StoryCreationStep.allCases)
@@ -208,17 +219,6 @@ class ReaderReducerTests {
         expectedState.failedGenerationAction = nil
 
         #expect(readerReducer(initialState, .retryGeneration(action)) == expectedState)
-    }
-
-    @Test
-    func createChapter_noStateChange() {
-        let initialState = ReaderState.arrange
-
-        var expectedState = initialState
-
-        let newState = readerReducer(initialState, .createChapter(Story()))
-
-        #expect(newState == expectedState)
     }
 
     @Test
@@ -699,6 +699,24 @@ class ReaderReducerTests {
             .setShowSubscriptionSheet(boolValue)
         )
         #expect(newState == expectedState)
+    }
+
+    @Test(arguments: [true, false])
+    func setShowSubscriptionSheet_whileGenerating_keepsLoading(show: Bool) {
+        let initialState = ReaderState.arrange(isLoading: true, loadingStep: .writingChapter)
+
+        let newState = readerReducer(initialState, .setShowSubscriptionSheet(show))
+
+        #expect(newState == .arrange(isLoading: true, loadingStep: .writingChapter, showSubscriptionSheet: show))
+    }
+
+    @Test
+    func setShowSubscriptionSheet_requestRefused_stopsLoading() {
+        let initialState = ReaderState.arrange(isLoading: true)
+
+        let newState = readerReducer(initialState, .setShowSubscriptionSheet(true))
+
+        #expect(newState == .arrange(showSubscriptionSheet: true))
     }
 
     // MARK: - Selected Story for Details Tests

@@ -74,6 +74,25 @@ final class papyrusUITests: XCTestCase {
         XCTAssertTrue(element("subscription.title").waitForExistence(timeout: timeout))
     }
 
+    func testSubscribingOnLatestChapterWritesNextChapter() {
+        createStory()
+        createAndOpenSecondChapter()
+        tapNextChapter()
+
+        let subscribe = element("subscription.subscribe")
+        XCTAssertTrue(subscribe.waitForExistence(timeout: timeout))
+        subscribe.tap()
+        XCTAssertTrue(app.staticTexts["You're subscribed!"].waitForExistence(timeout: timeout))
+        dismissSubscriptionSheet()
+
+        let next = element("menuButton.next")
+        XCTAssertTrue(waitUntil(next, \.isEnabled, is: true))
+        XCTAssertTrue(waitUntil(next, \.isHittable, is: true))
+        next.tap()
+
+        XCTAssertTrue(storyContent(containing: "Stubbed chapter 3."))
+    }
+
     func testSettingsTextSizeCanBeChanged() {
         XCTAssertTrue(element("menuButton.settings").waitForExistence(timeout: timeout))
         element("menuButton.settings").tap()
@@ -136,6 +155,13 @@ final class papyrusUITests: XCTestCase {
         tapNextChapter()
         XCTAssertTrue(waitUntil(element("menuButton.next"), \.isEnabled, is: true))
         tapNextChapter()
+    }
+
+    private func dismissSubscriptionSheet() {
+        let title = element("subscription.title")
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssertTrue(waitUntil(title, \.exists, is: false))
     }
 
     private func tapNextChapter() {

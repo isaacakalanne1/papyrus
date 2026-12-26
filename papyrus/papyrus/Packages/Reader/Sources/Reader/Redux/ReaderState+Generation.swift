@@ -17,6 +17,12 @@ extension ReaderState {
         loadingStep = .idle
     }
 
+    mutating func stopLoadingUnlessGenerating() {
+        if loadingStep == .idle {
+            isLoading = false
+        }
+    }
+
     mutating func startStory(mode: StoryMode) {
         startLoading(StoryCreationStep.first(for: mode).loadingStep)
         showStoryForm = false

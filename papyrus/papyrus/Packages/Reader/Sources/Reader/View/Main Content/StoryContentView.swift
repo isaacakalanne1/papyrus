@@ -39,6 +39,7 @@ struct StoryContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { ReadingBackground(context: .story) }
         .onAppear(perform: writeNextChapterIfNeeded)
+        .onChange(of: store.state.settingsState.isSubscribed, writeNextChapterIfNeeded)
         .task(id: story.id, saveScrollOffsetPeriodically)
     }
 

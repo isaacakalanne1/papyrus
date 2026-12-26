@@ -79,10 +79,17 @@
         }
     }
 
-    struct StubSubscriptionService: SubscriptionServiceProtocol {
-        func loadProduct() async throws -> SubscriptionProduct { throw SubscriptionError.productNotFound }
-        func purchase() async throws -> PurchaseOutcome { .cancelled }
-        func isSubscribed() async -> Bool { false }
+    actor StubSubscriptionService: SubscriptionServiceProtocol {
+        private var hasPurchased = false
+
+        func loadProduct() async throws -> SubscriptionProduct { SubscriptionProduct(displayPrice: "£4.99") }
+
+        func purchase() async throws -> PurchaseOutcome {
+            hasPurchased = true
+            return .purchased
+        }
+
+        func isSubscribed() async -> Bool { hasPurchased }
         func startTransactionListener() async {}
     }
 
