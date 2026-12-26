@@ -21,6 +21,9 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
     case .beginCreateSequel:
         newState.startSequel()
 
+    case .createChapter:
+        newState.isLoading = true
+
     case .submitInteractiveAction:
         newState.isLoading = true
         newState.undoneChapters = []
@@ -124,7 +127,7 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
         newState.settingsState = settings
 
     case let .setShowSubscriptionSheet(show):
-        newState.stopLoading()
+        newState.stopLoadingUnlessGenerating()
         newState.showSubscriptionSheet = show
 
     case let .setSelectedStoryForDetails(story):
@@ -142,7 +145,6 @@ let readerReducer: Reducer<ReaderState, ReaderAction> = { state, action in
     case .saveStory,
          .deleteStory,
          .createSequel,
-         .createChapter,
          .failedToDeleteStory,
          .loadSubscriptions:
         break
